@@ -447,6 +447,10 @@ const enUrl = isEn ? path : `/en${path === "/" ? "" : path}`;
     toggle?.setAttribute("aria-expanded", String(open));
     menu?.setAttribute("aria-hidden", String(!open));
     document.documentElement.style.overflow = open ? "hidden" : "";
+    /* Keep keyboard focus inside the menu: the page behind it is still in
+       the DOM, so make it inert while the overlay is open. */
+    document.getElementById("content")?.toggleAttribute("inert", open);
+    document.querySelector("body > footer")?.toggleAttribute("inert", open);
   }
 
   document.addEventListener("keydown", (event) => {

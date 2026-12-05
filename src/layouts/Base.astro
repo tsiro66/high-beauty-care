@@ -108,9 +108,11 @@ const elUrl = new URL(elPath, siteUrl);
 
     <script>
       /* ClientRouter: if a navigation starts while the fullscreen menu is
-         open, never leave the new page scroll-locked. */
+         open, never leave the new page scroll-locked or background-inert. */
       document.addEventListener("astro:after-swap", () => {
         document.documentElement.style.overflow = "";
+        document.getElementById("content")?.removeAttribute("inert");
+        document.querySelector("body > footer")?.removeAttribute("inert");
       });
     </script>
   </body>

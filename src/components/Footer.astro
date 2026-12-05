@@ -83,14 +83,20 @@ const year = new Date().getFullYear();
       </p>
     </div>
     <div class="mt-6 h-64 w-full border-y border-zinc-800 md:h-80">
-      <iframe
-        src={contact.mapsEmbedUrl}
-        title={`${contact.street}, ${contact.city} — Google Maps`}
-        loading="lazy"
-        referrerpolicy="no-referrer-when-downgrade"
-        allowfullscreen
-        class="h-full w-full grayscale contrast-[1.05] opacity-90 transition-all duration-500 hover:opacity-100 hover:grayscale-0"
-      ></iframe>
+      <!-- Click-to-load facade: no third-party JS until a visitor asks for the map -->
+      <div
+        id="map-facade"
+        class="flex h-full w-full items-center justify-center"
+        data-map-src={contact.mapsEmbedUrl}
+        data-map-title={`${contact.street}, ${contact.city} — Google Maps`}
+      >
+        <button
+          type="button"
+          class="border border-zinc-700 px-8 py-4 text-[11px] font-semibold uppercase tracking-[0.25em] text-zinc-400 transition-colors hover:border-zinc-500 hover:text-zinc-100"
+        >
+          {t.footer.loadMap}
+        </button>
+      </div>
     </div>
   </div>
 
@@ -105,3 +111,30 @@ const year = new Date().getFullYear();
     </div>
   </div>
 </footer>
+
+<script>
+  /* Click-to-load map facade: Google Maps (~1 MB of third-party JS) is only
+     fetched when a visitor clicks. This module executes exactly once, even
+     across ClientRouter navigations; the button is re-bound to the fresh DOM
+     in initMapFacade(). The iframe is built with createElement — no
+     innerHTML, so external URLs are never injected as markup. */
+  function initMapFacade() {
+    const facade = document.getElementById("map-facade");
+    const button = facade?.querySelector("button");
+    if (!facade || !button) return;
+
+    button.addEventListener("click", () => {
+      const iframe = document.createElement("iframe");
+      iframe.src = facade.dataset.mapSrc ?? "";
+      iframe.title = facade.dataset.mapTitle ?? "";
+      iframe.loading = "lazy";
+      iframe.referrerPolicy = "no-referrer-when-downgrade";
+      iframe.allowFullscreen = true;
+      iframe.className =
+        "h-full w-full grayscale contrast-[1.05] opacity-90 transition-all duration-500 hover:opacity-100 hover:grayscale-0";
+      facade.replaceWith(iframe);
+    });
+  }
+
+  document.addEventListener("astro:page-load", initMapFacade);
+</script>

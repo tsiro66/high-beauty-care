@@ -123,6 +123,7 @@ export type UIStrings = {
     services: string;
     tagline: string;
     findUs: string;
+    loadMap: string;
   };
 };
 
@@ -287,6 +288,7 @@ const en: UIStrings = {
     services: "Services",
     tagline: "Aesthetics & Wellness Studio — Nea Ionia, Attica",
     findUs: "Find us",
+    loadMap: "Show map",
   },
 };
 
@@ -451,6 +453,7 @@ const el: UIStrings = {
     services: "Υπηρεσίες",
     tagline: "Στούντιο Αισθητικής & Ευεξίας — Νέα Ιωνία, Αττική",
     findUs: "Βρείτε μας",
+    loadMap: "Εμφάνιση χάρτη",
   },
 };
 

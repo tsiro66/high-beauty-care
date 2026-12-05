@@ -36,7 +36,7 @@ const homeUrl = getRelativeLocaleUrl(locale, "/");
 
         <div class="mt-10 flex flex-wrap items-center gap-4">
           <a
-            href={contact.phoneHref}
+            href={getRelativeLocaleUrl(locale, "/contact/")}
             class="inline-block bg-zinc-900 px-8 py-4 text-[11px] font-semibold uppercase tracking-[0.25em] text-zinc-50 transition-colors hover:bg-zinc-700"
           >
             {t.coupons.callCta}

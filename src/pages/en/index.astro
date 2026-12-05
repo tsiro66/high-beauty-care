@@ -1,7 +1,6 @@
 ---
 import Base from "../../layouts/Base.astro";
 import Hero from "../../components/Hero.astro";
-import StudioGallery from "../../components/StudioGallery.astro";
 import ContactBanner from "../../components/ContactBanner.astro";
 import FeaturedTreatmentCard from "../../components/FeaturedTreatmentCard.astro";
 import ReviewsSection from "../../components/ReviewsSection.astro";
@@ -49,8 +48,6 @@ const googleReviews = await getGoogleReviews("en");
       </div>
     </div>
   </section>
-
-  <StudioGallery />
 
   {googleReviews && <ReviewsSection reviews={googleReviews} />}
 

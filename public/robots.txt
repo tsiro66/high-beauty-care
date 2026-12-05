@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://highbeautycare.gr/sitemap-index.xml

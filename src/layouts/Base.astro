@@ -4,6 +4,7 @@ import "../styles/global.css";
 import Navbar from "../components/Navbar.astro";
 import Footer from "../components/Footer.astro";
 import { businessSchema } from "../data/schema";
+import { getHeroPosters } from "../data/media";
 import type { Locale } from "../data/site";
 
 interface Props {
@@ -11,6 +12,8 @@ interface Props {
   description?: string;
   /** Extra JSON-LD objects for this page (Service, BreadcrumbList, …) */
   schemas?: object[];
+  /** Pages with the video hero — preloads its optimized posters */
+  hero?: boolean;
 }
 
 const lang = (Astro.currentLocale ?? "el") as Locale;
@@ -22,9 +25,10 @@ const defaultDescription =
   lang === "en"
     ? "Facial treatments, holistic face and body therapies and specialised anti-cellulite programmes in Nea Ionia. Personal care, premium products, lasting results."
     : "Περιποιήσεις προσώπου, ολιστικές θεραπείες προσώπου και σώματος και εξειδικευμένες αγωγές κατά της κυτταρίτιδας στη Νέα Ιωνία. Προσωπική φροντίδα, κορυφαία προϊόντα, αποτελέσματα με διάρκεια.";
-const { title = defaultTitle, description = defaultDescription, schemas = [] } =
+const { title = defaultTitle, description = defaultDescription, schemas = [], hero = false } =
   Astro.props;
 const business = await businessSchema(lang);
+const heroPosters = hero ? await getHeroPosters() : null;
 const skipText =
   lang === "el" ? "Μετάβαση στο περιεχόμενο" : "Skip to content";
 const siteUrl = Astro.site ?? new URL("https://highbeautycare.gr");
@@ -62,6 +66,22 @@ const elUrl = new URL(elPath, siteUrl);
     <meta property="og:site_name" content="High Beauty Care" />
     <meta name="twitter:image" content={ogImage} />
     <meta name="theme-color" content="#09090b" />
+    {heroPosters && (
+      <Fragment>
+        <link
+          rel="preload"
+          as="image"
+          href={heroPosters.heroVerticalPoster.src}
+          media="(max-width: 767px)"
+        />
+        <link
+          rel="preload"
+          as="image"
+          href={heroPosters.heroPoster.src}
+          media="(min-width: 768px)"
+        />
+      </Fragment>
+    )}
     <meta property="og:locale" content={lang === "el" ? "el_GR" : "en_US"} />
     <meta property="og:locale:alternate" content={lang === "el" ? "en_US" : "el_GR"} />
     <meta name="twitter:card" content="summary_large_image" />

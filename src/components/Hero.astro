@@ -3,16 +3,16 @@ import { ui } from "../data/ui";
 import type { Locale } from "../data/site";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { contact } from "../data/contact";
+import { getHeroPosters } from "../data/media";
 import heroVideo from "../assets/media/headspa-hero.mp4";
 import heroVideoWebm from "../assets/media/headspa-hero.webm";
-import heroPoster from "../assets/media/headspa-hero-poster.jpg";
 import heroVerticalVideo from "../assets/media/headspa-hero-vertical.mp4";
 import heroVerticalVideoWebm from "../assets/media/headspa-hero-vertical.webm";
-import heroVerticalPoster from "../assets/media/headspa-hero-vertical-poster.jpg";
 
 const locale = (Astro.currentLocale ?? "en") as Locale;
 const t = ui[locale].home;
 const couponsUrl = getRelativeLocaleUrl(locale, "/coupons/");
+const { heroPoster, heroVerticalPoster } = await getHeroPosters();
 ---
 
 <section class="relative flex min-h-svh items-end overflow-hidden bg-stone-950">

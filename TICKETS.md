@@ -389,10 +389,14 @@ above-the-fold paint on mobile before the video starts — it's effectively the 
 
 ---
 
-### T7 — Re-encode hero videos smaller
+### T7 — Re-encode hero videos (quality-first)
 
 **Files:** `scripts/optimize-videos.sh`, outputs in `src/assets/media/`
-**Depends on:** do after T10 (dead files removed) so only the two hero masters remain.
+**Depends on:** T10 (done) — only the two hero masters remain, plus the dead
+`headspa-square` files to dispose of (step 4).
+
+**Priority.** Quality over size: the hero must look as good as possible. The size
+targets below are soft — miss them rather than trade visible quality.
 
 **Problem.** Current hero payloads: `headspa-hero.webm` 5.7 MB / `.mp4` 8.8 MB;
 `headspa-hero-vertical.webm` 5.5 MB / `.mp4` 8.7 MB. The breakpoint-swap script in
@@ -402,10 +406,11 @@ heavy, especially the *portrait* file which only phones fetch.
 **Task.**
 
 1. Update `scripts/optimize-videos.sh`:
-   - VP9: `crf 26` → `crf 30`.
-   - Add a scale cap for portrait sources (taller than wide): `-vf scale=720:-2`
-     (cap width at 720; leave landscape masters unscaled).
-   - H.264: `crf 23` → `crf 26`.
+   - VP9: `crf 26` → `crf 28`.
+   - H.264: `crf 23` → `crf 24`.
+   - Portrait sources (taller than wide): cap width at 1080, `-vf scale=1080:-2`
+     (the current vertical master is already 1080 wide — effectively no downscale;
+     leave landscape masters unscaled).
    Keep `-movflags +faststart`, `-an`, `-pix_fmt yuv420p`, and the parallel mp4/webm
    structure. Update the header comment to describe the new targets.
 
@@ -413,16 +418,27 @@ heavy, especially the *portrait* file which only phones fetch.
    `headspa-hero-vertical.mp4`). Commit the outputs — imports are by filename, so
    `Hero.astro` needs no changes.
 
-3. Quality gate (important): play each output full-screen over a dark scrim (the hero
-   has gradients over it) at both mobile and desktop widths. If quality is visibly
-   degraded (blocking in skin/hair detail), step VP9 back to `crf 28` for the landscape
-   file. A small quality loss is acceptable — these sit under 50–60% dark overlays.
+3. Quality gate:
+   - Objective: measure SSIM of each output vs its master
+     (`ffmpeg -i out -i master -lavfi ssim -f null -`) and report the values. Aim
+     ≥ ~0.96; if lower, step that file back one CRF at a time.
+   - Visual (owner must confirm): play each output full-screen over a dark scrim
+     (the hero has gradients over it) at mobile and desktop widths. Any visible
+     blocking in skin/hair detail → step back toward `crf 26` / `crf 23` regardless
+     of file size.
 
-**Targets.** vertical webm ≤ 3 MB, landscape webm ≤ 3.5 MB; mp4s proportionally smaller
-than today. AV1/SVT-AV1 is a possible future step — out of scope here.
+4. Dispose of `headspa-square` (dead since FeaturedVideo was removed in T10):
+   `git rm src/assets/media/masters/headspa-square.mp4` and the unreferenced
+   `src/assets/media/headspa-square.mp4`, `headspa-square.webm`,
+   `headspa-square-poster.jpg`.
+
+**Targets (soft).** vertical webm ≲ 4.5 MB, landscape webm ≲ 4 MB; mp4s proportionally
+smaller than today — quality wins if the two conflict. AV1/SVT-AV1 is a possible
+future step — out of scope here.
 
 **Acceptance.**
-- `pnpm videos` output sizes meet targets (or documented reason + the chosen CRF).
+- `pnpm videos` runs clean; SSIM values and final sizes reported.
+- No `headspa-square` files remain anywhere in the repo.
 - `pnpm build` succeeds and the hero still autoplays and loops on the dev server
   (test mobile + desktop widths, and rotate across the 768px breakpoint).
 

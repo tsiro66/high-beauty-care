@@ -1,0 +1,48 @@
+---
+import Base from "../layouts/Base.astro";
+import { getRelativeLocaleUrl } from "astro:i18n";
+
+const elHomeUrl = getRelativeLocaleUrl("el", "/");
+const enHomeUrl = getRelativeLocaleUrl("en", "/");
+---
+
+<Base
+  title="404 — High Beauty Care"
+  description="Η σελίδα δεν βρέθηκε. Page not found."
+>
+  <section class="border-t border-zinc-200">
+    <div
+      class="mx-auto w-full max-w-7xl px-6 pb-16 pt-40 md:px-10 md:pb-20 md:pt-52"
+    >
+      <p
+        class="flex items-center gap-4 text-[11px] font-semibold uppercase tracking-[0.35em] text-zinc-900"
+      >
+        <span aria-hidden="true" class="h-px w-12 bg-zinc-900"></span>
+        404
+      </p>
+      <h1
+        class="mt-6 max-w-3xl font-display text-4xl leading-[1.05] tracking-tight sm:text-5xl md:text-6xl"
+      >
+        Η σελίδα δεν βρέθηκε.
+      </h1>
+      <p class="mt-4 max-w-xl text-base leading-relaxed text-zinc-600 md:text-lg">
+        Page not found.
+      </p>
+
+      <div class="mt-10 flex flex-wrap items-center gap-4">
+        <a
+          href={elHomeUrl}
+          class="inline-block bg-zinc-900 px-8 py-4 text-[11px] font-semibold uppercase tracking-[0.25em] text-zinc-50 transition-colors hover:bg-zinc-700"
+        >
+          Αρχική
+        </a>
+        <a
+          href={enHomeUrl}
+          class="inline-block border border-zinc-900 px-8 py-4 text-[11px] font-semibold uppercase tracking-[0.25em] text-zinc-900 transition-colors hover:bg-zinc-900 hover:text-zinc-50"
+        >
+          Home
+        </a>
+      </div>
+    </div>
+  </section>
+</Base>

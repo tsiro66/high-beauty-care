@@ -9,11 +9,16 @@ interface Props {
   description?: string;
 }
 
-const {
-  title = "High Beauty Care — Στούντιο Αισθητικής & Ευεξίας",
-  description = "Περιποιήσεις προσώπου, ολιστικές θεραπείες προσώπου και σώματος και εξειδικευμένες αγωγές κατά της κυτταρίτιδας στη Νέα Ιωνία. Προσωπική φροντίδα, κορυφαία προϊόντα, αποτελέσματα με διάρκεια.",
-} = Astro.props;
 const lang = Astro.currentLocale ?? "el";
+const defaultTitle =
+  lang === "en"
+    ? "High Beauty Care — Beauty & Wellness Studio"
+    : "High Beauty Care — Στούντιο Αισθητικής & Ευεξίας";
+const defaultDescription =
+  lang === "en"
+    ? "Facial treatments, holistic face and body therapies and specialised anti-cellulite programmes in Nea Ionia. Personal care, premium products, lasting results."
+    : "Περιποιήσεις προσώπου, ολιστικές θεραπείες προσώπου και σώματος και εξειδικευμένες αγωγές κατά της κυτταρίτιδας στη Νέα Ιωνία. Προσωπική φροντίδα, κορυφαία προϊόντα, αποτελέσματα με διάρκεια.";
+const { title = defaultTitle, description = defaultDescription } = Astro.props;
 const skipText =
   lang === "el" ? "Μετάβαση στο περιεχόμενο" : "Skip to content";
 const siteUrl = Astro.site ?? new URL("https://highbeautycare.gr");

@@ -3,13 +3,17 @@ import { ClientRouter } from "astro:transitions";
 import "../styles/global.css";
 import Navbar from "../components/Navbar.astro";
 import Footer from "../components/Footer.astro";
+import { businessSchema } from "../data/schema";
+import type { Locale } from "../data/site";
 
 interface Props {
   title?: string;
   description?: string;
+  /** Extra JSON-LD objects for this page (Service, BreadcrumbList, …) */
+  schemas?: object[];
 }
 
-const lang = Astro.currentLocale ?? "el";
+const lang = (Astro.currentLocale ?? "el") as Locale;
 const defaultTitle =
   lang === "en"
     ? "High Beauty Care — Beauty & Wellness Studio"
@@ -18,7 +22,9 @@ const defaultDescription =
   lang === "en"
     ? "Facial treatments, holistic face and body therapies and specialised anti-cellulite programmes in Nea Ionia. Personal care, premium products, lasting results."
     : "Περιποιήσεις προσώπου, ολιστικές θεραπείες προσώπου και σώματος και εξειδικευμένες αγωγές κατά της κυτταρίτιδας στη Νέα Ιωνία. Προσωπική φροντίδα, κορυφαία προϊόντα, αποτελέσματα με διάρκεια.";
-const { title = defaultTitle, description = defaultDescription } = Astro.props;
+const { title = defaultTitle, description = defaultDescription, schemas = [] } =
+  Astro.props;
+const business = await businessSchema(lang);
 const skipText =
   lang === "el" ? "Μετάβαση στο περιεχόμενο" : "Skip to content";
 const siteUrl = Astro.site ?? new URL("https://highbeautycare.gr");
@@ -59,6 +65,10 @@ const elUrl = new URL(elPath, siteUrl);
     <meta property="og:locale" content={lang === "el" ? "el_GR" : "en_US"} />
     <meta property="og:locale:alternate" content={lang === "el" ? "en_US" : "el_GR"} />
     <meta name="twitter:card" content="summary_large_image" />
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify([business, ...schemas]).replace(/</g, "\\u003c")}
+    />
     <ClientRouter />
   </head>
   <body class="min-h-screen bg-ivory text-zinc-900">

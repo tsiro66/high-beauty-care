@@ -4,6 +4,7 @@ import TreatmentCard from "../../../components/TreatmentCard.astro";
 import { getCategories, type Locale } from "../../../data/site";
 import { ui } from "../../../data/ui";
 import { getRelativeLocaleUrl } from "astro:i18n";
+import { breadcrumbSchema } from "../../../data/schema";
 import type { Category } from "../../../data/types";
 
 export function getStaticPaths() {
@@ -16,11 +17,22 @@ export function getStaticPaths() {
 const { locale, category } = Astro.props as { locale: Locale; category: Category };
 const t = ui[locale];
 const servicesUrl = getRelativeLocaleUrl(locale, "/services/");
+const siteUrl = Astro.site ?? new URL("https://highbeautycare.gr");
+const pageUrl = new URL(Astro.url.pathname, siteUrl).href;
+const abs = (path: string) => new URL(path, siteUrl).href;
+const schemas = [
+  breadcrumbSchema(locale, [
+    { name: t.nav.home, url: abs(getRelativeLocaleUrl(locale, "/")) },
+    { name: t.nav.services, url: abs(servicesUrl) },
+    { name: category.title, url: pageUrl },
+  ]),
+];
 ---
 
 <Base
   title={category.subtitle ? `${category.title} (${category.subtitle}) — High Beauty Care` : `${category.title} — High Beauty Care`}
   description={category.short}
+  schemas={schemas}
 >
   <section class="border-t border-zinc-200">
     <div class="mx-auto w-full max-w-7xl px-6 pb-20 pt-40 md:px-10 md:pb-28 md:pt-52">

@@ -4,6 +4,7 @@ import { contact } from "../../../../data/contact";
 import { getCategories, getTreatmentNeighbours, locales, type Locale } from "../../../../data/site";
 import { ui } from "../../../../data/ui";
 import { getRelativeLocaleUrl } from "astro:i18n";
+import { breadcrumbSchema, serviceSchema } from "../../../../data/schema";
 import type { Category, Treatment } from "../../../../data/types";
 
 export function getStaticPaths() {
@@ -27,9 +28,25 @@ const href = (slug: string) =>
   getRelativeLocaleUrl(locale, `/services/${category.slug}/${slug}/`);
 const num = String(category.treatments.findIndex((x) => x.slug === treatment.slug) + 1).padStart(2, "0");
 const hasAside = Boolean(treatment.protocol || treatment.note || treatment.contra);
+const siteUrl = Astro.site ?? new URL("https://highbeautycare.gr");
+const pageUrl = new URL(Astro.url.pathname, siteUrl).href;
+const abs = (path: string) => new URL(path, siteUrl).href;
+const schemas = [
+  serviceSchema({ locale, category, treatment, url: pageUrl }),
+  breadcrumbSchema(locale, [
+    { name: t.nav.home, url: abs(getRelativeLocaleUrl(locale, "/")) },
+    { name: t.nav.services, url: abs(getRelativeLocaleUrl(locale, "/services/")) },
+    { name: category.title, url: abs(catHref) },
+    { name: treatment.title, url: pageUrl },
+  ]),
+];
 ---
 
-<Base title={`${treatment.pageTitle} — High Beauty Care`} description={treatment.tagline}>
+<Base
+  title={`${treatment.pageTitle} — High Beauty Care`}
+  description={treatment.tagline}
+  schemas={schemas}
+>
   <article class="border-t border-zinc-200">
     <div class="mx-auto w-full max-w-7xl px-6 pb-16 pt-40 md:px-10 md:pb-20 md:pt-52">
       <a

@@ -22,6 +22,7 @@ const { title = defaultTitle, description = defaultDescription } = Astro.props;
 const skipText =
   lang === "el" ? "Μετάβαση στο περιεχόμενο" : "Skip to content";
 const siteUrl = Astro.site ?? new URL("https://highbeautycare.gr");
+const ogImage = new URL("/og.jpg", siteUrl).href;
 const path = Astro.url.pathname;
 const isEn = path.startsWith("/en");
 const enPath = isEn ? path : `/en${path === "/" ? "" : path}`;
@@ -48,7 +49,13 @@ const elUrl = new URL(elPath, siteUrl);
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonicalUrl} />
-    <meta property="og:image" content="/og.jpg" />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="High Beauty Care — beauty & wellness studio" />
+    <meta property="og:site_name" content="High Beauty Care" />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="theme-color" content="#09090b" />
     <meta property="og:locale" content={lang === "el" ? "el_GR" : "en_US"} />
     <meta property="og:locale:alternate" content={lang === "el" ? "en_US" : "el_GR"} />
     <meta name="twitter:card" content="summary_large_image" />

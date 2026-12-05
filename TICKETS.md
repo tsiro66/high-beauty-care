@@ -669,3 +669,4 @@ spam out. Do not start this ticket without a decision from the user on the hosti
 Append one line per completed ticket (date, ticket, anything a later session must know):
 
 - 2026-12-05 — T1 — EN homepage now passes explicit EN title/description; `Base.astro` defaults are locale-aware via `Astro.currentLocale` (`lang` moved above the props destructure). Verified: only `dist/en/index.html` metadata changed.
+- 2026-12-05 — T2 — `og:image` now absolute (`new URL("/og.jpg", siteUrl)`), added width/height/alt, `og:site_name`, `twitter:image`, `theme-color #09090b`; `public/og.jpg` re-cropped 1920×1080 → 1200×630 (45 KB, sharp cover crop).

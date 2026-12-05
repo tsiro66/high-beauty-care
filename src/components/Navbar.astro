@@ -18,6 +18,14 @@ const restLinks = [
   { label: t.nav.about, href: getRelativeLocaleUrl(locale, "/our-space/") },
   { label: t.nav.contact, href: getRelativeLocaleUrl(locale, "/contact/") },
 ];
+
+/* Locale switcher targets: the translated equivalent of the *current* page
+   (slugs are identical in both locales). Mirrors the computation in
+   Base.astro. */
+const path = Astro.url.pathname;
+const isEn = path.startsWith("/en");
+const elUrl = isEn ? path.replace(/^\/en/, "") || "/" : path;
+const enUrl = isEn ? path : `/en${path === "/" ? "" : path}`;
 ---
 
 <header
@@ -62,7 +70,7 @@ const restLinks = [
       class="relative flex items-center gap-3 justify-self-start text-[11px] font-medium uppercase tracking-[0.25em]"
     >
       <a
-        href={getRelativeLocaleUrl("el", "/")}
+        href={elUrl}
         aria-current={locale === "el" ? "true" : undefined}
         class:list={[
           "w-8 py-2 text-center transition-opacity hover:opacity-100",
@@ -70,7 +78,7 @@ const restLinks = [
         ]}>ΕΛ</a
       >
       <a
-        href={getRelativeLocaleUrl("en", "/")}
+        href={enUrl}
         aria-current={locale === "en" ? "true" : undefined}
         class:list={[
           "w-8 py-2 text-center transition-opacity hover:opacity-100",

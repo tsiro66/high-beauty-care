@@ -3,6 +3,11 @@ dist/
 # generated types
 .astro/
 
+# raw video source material — kept on disk for reference, never used by
+# the build (masters under src/assets/media/masters/ are what pnpm videos
+# consumes; see TICKETS.md T11)
+content/
+
 # dependencies
 node_modules/
 

@@ -2,8 +2,17 @@
 import Base from "../../layouts/Base.astro";
 import { ui } from "../../data/ui";
 import { contact } from "../../data/contact";
+import { locales, type Locale } from "../../data/site";
 
-const t = ui["en"];
+export function getStaticPaths() {
+  return locales.map((locale) => ({
+    params: { locale: locale === "en" ? "en" : undefined },
+    props: { locale },
+  }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
+const t = ui[locale];
 const cp = t.contactPage;
 
 const fieldClass =

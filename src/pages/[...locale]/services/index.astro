@@ -1,10 +1,17 @@
 ---
 import Base from "../../../layouts/Base.astro";
 import { getRelativeLocaleUrl } from "astro:i18n";
-import { getCategories, type Locale } from "../../../data/site";
+import { getCategories, locales, type Locale } from "../../../data/site";
 import { ui } from "../../../data/ui";
 
-const locale: Locale = "en";
+export function getStaticPaths() {
+  return locales.map((locale) => ({
+    params: { locale: locale === "en" ? "en" : undefined },
+    props: { locale },
+  }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
 const t = ui[locale];
 const categories = getCategories(locale);
 const categoryHref = (slug: string) => getRelativeLocaleUrl(locale, `/services/${slug}/`);

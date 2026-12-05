@@ -1,18 +1,24 @@
 ---
-import Base from "../../../layouts/Base.astro";
-import { contact } from "../../../data/contact";
-import { getCategories, getTreatmentNeighbours, locales, type Locale } from "../../../data/site";
-import { ui } from "../../../data/ui";
+import Base from "../../../../layouts/Base.astro";
+import { contact } from "../../../../data/contact";
+import { getCategories, getTreatmentNeighbours, locales, type Locale } from "../../../../data/site";
+import { ui } from "../../../../data/ui";
 import { getRelativeLocaleUrl } from "astro:i18n";
-import { breadcrumbSchema, serviceSchema } from "../../../data/schema";
-import type { Category, Treatment } from "../../../data/types";
+import { breadcrumbSchema, serviceSchema } from "../../../../data/schema";
+import type { Category, Treatment } from "../../../../data/types";
 
 export function getStaticPaths() {
-  return getCategories("el").flatMap((category) =>
-    category.treatments.map((treatment) => ({
-      params: { category: category.slug, slug: treatment.slug },
-      props: { locale: "el" as Locale, category, treatment },
-    })),
+  return locales.flatMap((locale) =>
+    getCategories(locale).flatMap((category) =>
+      category.treatments.map((treatment) => ({
+        params: {
+          locale: locale === "en" ? "en" : undefined,
+          category: category.slug,
+          slug: treatment.slug,
+        },
+        props: { locale, category, treatment },
+      })),
+    ),
   );
 }
 

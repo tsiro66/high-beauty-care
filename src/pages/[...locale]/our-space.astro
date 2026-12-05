@@ -1,13 +1,20 @@
 ---
 import { Image } from "astro:assets";
-import Base from "../layouts/Base.astro";
+import Base from "../../layouts/Base.astro";
 import { getRelativeLocaleUrl } from "astro:i18n";
-import { ui } from "../data/ui";
-import { contact } from "../data/contact";
-import type { Locale } from "../data/site";
-import studio3 from "../assets/media/studio-3.jpg";
+import { ui } from "../../data/ui";
+import { contact } from "../../data/contact";
+import { locales, type Locale } from "../../data/site";
+import studio3 from "../../assets/media/studio-3.jpg";
 
-const locale: Locale = "el";
+export function getStaticPaths() {
+  return locales.map((locale) => ({
+    params: { locale: locale === "en" ? "en" : undefined },
+    props: { locale },
+  }));
+}
+
+const { locale } = Astro.props as { locale: Locale };
 const t = ui[locale];
 const bookingHref = contact.bookingUrl;
 const signatureSlugs = [

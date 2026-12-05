@@ -1,17 +1,22 @@
 ---
 import Base from "../../../../layouts/Base.astro";
 import TreatmentCard from "../../../../components/TreatmentCard.astro";
-import { getCategories, type Locale } from "../../../../data/site";
+import { getCategories, locales, type Locale } from "../../../../data/site";
 import { ui } from "../../../../data/ui";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { breadcrumbSchema } from "../../../../data/schema";
 import type { Category } from "../../../../data/types";
 
 export function getStaticPaths() {
-  return getCategories("en").map((category) => ({
-    params: { category: category.slug },
-    props: { locale: "en" as Locale, category },
-  }));
+  return locales.flatMap((locale) =>
+    getCategories(locale).map((category) => ({
+      params: {
+        locale: locale === "en" ? "en" : undefined,
+        category: category.slug,
+      },
+      props: { locale, category },
+    })),
+  );
 }
 
 const { locale, category } = Astro.props as { locale: Locale; category: Category };

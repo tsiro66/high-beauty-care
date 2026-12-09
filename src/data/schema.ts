@@ -94,7 +94,7 @@ export function serviceSchema({
 
 /** BreadcrumbList structured data; trail URLs must be absolute. */
 export function breadcrumbSchema(
-  locale: _locale,
+  locale: Locale,
   trail: { name: string; url: string }[],
 ) {
   return {

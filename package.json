@@ -13,14 +13,18 @@
     "videos": "bash scripts/optimize-videos.sh"
   },
   "dependencies": {
+    "@astrojs/cloudflare": "^14.4.10",
     "@fontsource-variable/brygada-1918": "^5.3.0",
     "@fontsource-variable/manrope": "^5.3.0",
     "@tailwindcss/vite": "^4.3.3",
-    "astro": "^7.1.6",
+    "astro": "^7.4.14",
+    "resend": "^6.42.0",
     "sharp": "^0.35.5",
     "tailwindcss": "^4.3.3"
   },
   "devDependencies": {
-    "@astrojs/sitemap": "^3.7.4"
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/sitemap": "^3.7.4",
+    "typescript": "^6.0.3"
   }
 }

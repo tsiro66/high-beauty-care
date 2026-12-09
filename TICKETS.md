@@ -11,7 +11,7 @@ not in parallel):
 T1 → T2 → T3 → T4 → T5 → T6 → T7 → T8 → T9 → T10 → T11 → T12 → T13 → T14 → T15
 ```
 
-T16 is parked (out of scope for now).
+T16 is done (see the Done log).
 
 ---
 
@@ -25,8 +25,10 @@ prefix**) and English (`en`, prefixed `/en/`). Booking happens externally via Tr
 Coupon functionality is intentionally not built yet.
 
 - Site URL: `https://highbeautycare.gr`
-- Astro **7**, Tailwind 4 (`@tailwindcss/vite`), `@astrojs/sitemap`, `sharp` (image
-  service). No UI framework, no SSR — fully static output in `dist/`.
+- Astro **7**, Tailwind 4 (`@tailwindcss/vite`), `@astrojs/sitemap`, `sharp` (build-time
+  image service), `@astrojs/cloudflare` adapter. No UI framework. All routes prerendered
+  into `dist/client/`; the only on-demand route is `POST /api/contact` (T16, Resend),
+  which runs on the Worker in `dist/server/`.
 - Package manager: **pnpm**. Node ≥ 22.12.
 
 ### Commands
@@ -666,20 +668,6 @@ are byte-identical to before except for intended changes from T1–T14.
 
 ---
 
-## Parked — not now
-
-### T16 — Wire the contact form to email (Resend)
-
-**Status:** parked. The form in `src/pages/contact.astro` (+ `/en/`) currently only
-`preventDefault`s the submit (see the comment in the file). The site is fully static —
-sending mail needs an endpoint, which means either an Astro server adapter, a serverless
-function, or an external form service. Decide the approach (and create the Resend API
-key + domain verification) before starting. Also consider a honeypot/rate-limit to keep
-spam out. Do not start this ticket without a decision from the user on the hosting setup
-(see T12).
-
----
-
 ## Done log
 
 Append one line per completed ticket (date, ticket, anything a later session must know):
@@ -699,3 +687,4 @@ Append one line per completed ticket (date, ticket, anything a later session mus
 - 2026-12-05 — T13 — Navbar ΕΛ/EN links now point at the current page's counterpart (ticket's frontmatter snippet, mirrors Base.astro) instead of both homepages; aria-current/opacity/locale-indicator untouched. Verified in dist + dev for treatment page, /en/our-space/, /, /en/ (note: href from `/` is `/en`, host redirects to `/en/`; 404.astro intentionally still links both homepages).
 - 2026-12-05 — T14 — fullscreen menu now sets `inert` on `main#content` + `body > footer` via setMenu (Navbar script) and Base's astro:after-swap handler clears it (navigation with menu open). Verified by running the served Navbar+Base scripts against a mock DOM: open → inert+scroll-lock, Escape → cleared, after-swap → cleared. Build inlines these scripts into every page (4 `inert` occurrences in dist html).
 - 2026-12-05 — T15 — dedup'd the EN/EL page trees: one file per route under `src/pages/[...locale]/` (rest param → `undefined` for el / `"en"` prefix), locale via getStaticPaths props, `en/` tree and old root pages deleted (2116 → ~1000 page lines; 404.astro untouched). Verified: URL diff empty, 125/127 dist files byte-identical incl. index.html + en/index.html + sitemap; ONLY coupons/index.html + en/coupons/index.html differ — and only in Astro's scoped-style `data-astro-cid-*` hash (artifact of the file path move, rules/scoping otherwise identical). Homepage now relies on Base's locale-aware default title/description (identical strings). Astro does NOT auto-mirror /en/* in static builds — the ticket's claim was wrong; the [...locale] getStaticPaths trick is what makes it work (test pages with `__` prefixes are silently ignored — don't use them to probe routing).
+- 2026-12-05 — T16 — contact form wired to Resend on Cloudflare. Host decision: Cloudflare Workers + static assets (replaces the T12 open question; DEPLOYMENT.md rewritten accordingly). Added `@astrojs/cloudflare` adapter (`imageService: 'compile'`, `prerenderEnvironment: 'node'`, `session: false`) — astro bumped 7.1.6→7.4.14 (adapter peer req), `resend` + `workerd` build script (pnpm-workspace.yaml allowBuilds) + `@astrojs/check`/`typescript@6` as new devDeps. All routes stay prerendered; new `src/pages/api/contact.ts` (`prerender = false`) is the only on-demand route — POST with JSON validation, honeypot (`website` field, returns fake success), per-isolate sliding-window rate limit (5/10min per IP — weak on serverless, Resend's own quota is the backstop), Greek-label text email with submitter as reply-to. Form script in contact.astro follows the T9 data-attributes + astro:page-load re-bind pattern (strings via `data-msg-*` on the form — `%var%` does NOT work in Astro `<script>`); new ui.ts contactPage keys: sending/success/errorInvalid/errorRate/errorGeneric (el+en). Env: `RESEND_API_KEY`/`RESEND_FROM`/`CONTACT_TO` via `cloudflare:workers` `env` import (`Astro.locals.runtime.env` THROWS in adapter v14 — removed in Astro v6+) with `import.meta.env` fallback; types hand-declared in root `worker-configuration.d.ts` (replace with `wrangler types` if bindings are ever added); dev vars go in `.dev.vars` (gitignored). Build output moved: static site now in `dist/client/`, worker + wrangler.json in `dist/server/` (deploy: `cd dist/server && npx wrangler deploy`); image hashes unchanged (cache reused). Adapter auto-writes the T12 `/_astro/*` immutable rule into `dist/client/_headers`. Verified in dev (workerd) + `astro preview`: validation/honeypot/rate-limit/missing-key paths, Resend 401 path with fake key (SDK runs fine in workerd), images (webp/avif) still transform, 404 page intact. `astro check` is now installed and green — NOTE: it surfaced 4 PRE-EXISTING errors (treatment `problems` missing from the ui.ts type ×3, `_locale` typo in schema.ts) which were fixed in passing; real Resend key + domain verification still TODO by owner before launch.

@@ -61,6 +61,7 @@ export type UIStrings = {
   };
   treatment: {
     eyebrow: string;
+    problems: string;
     benefits: string;
     ingredients: string;
     protocol: string;
@@ -115,6 +116,11 @@ export type UIStrings = {
     interest: string;
     message: string;
     send: string;
+    sending: string;
+    success: string;
+    errorInvalid: string;
+    errorRate: string;
+    errorGeneric: string;
     requiredNote: string;
     replyNote: string;
   };
@@ -234,6 +240,14 @@ const en: UIStrings = {
     interest: "Treatment of interest",
     message: "Message",
     send: "Send message",
+    sending: "Sending…",
+    success:
+      "Thank you — your message has been sent. We'll get back to you within one business day.",
+    errorInvalid:
+      "Please check the form — all required fields need to be filled in correctly.",
+    errorRate: "Too many messages — please try again in a few minutes.",
+    errorGeneric:
+      "Something went wrong while sending. Please try again, or call us instead.",
     requiredNote: "Fields marked with * are required.",
     replyNote: "We usually reply within one business day.",
   },
@@ -399,6 +413,14 @@ const el: UIStrings = {
     interest: "Θεραπεία που σας ενδιαφέρει",
     message: "Μήνυμα",
     send: "Αποστολή μηνύματος",
+    sending: "Αποστολή…",
+    success:
+      "Ευχαριστούμε — το μήνυμά σας στάλθηκε. Θα επικοινωνήσουμε μαζί σας μέσα σε μία εργάσιμη ημέρα.",
+    errorInvalid:
+      "Ελέγξτε τη φόρμα — όλα τα υποχρεωτικά πεδία πρέπει να συμπληρωθούν σωστά.",
+    errorRate: "Έχετε στείλει πολλά μηνύματα — δοκιμάστε ξανά σε λίγα λεπτά.",
+    errorGeneric:
+      "Κάτι πήγε στραβά κατά την αποστολή. Δοκιμάστε ξανά ή καλέστε μας τηλεφωνικά.",
     requiredNote: "Τα πεδία με * είναι υποχρεωτικά.",
     replyNote: "Συνήθως απαντάμε μέσα σε μία εργάσιμη ημέρα.",
   },

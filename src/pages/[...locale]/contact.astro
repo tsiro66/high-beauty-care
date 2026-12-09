@@ -132,7 +132,16 @@ const linkClass =
             {cp.formHeading}
           </h2>
 
-          <form id="contact-form" class="mt-10 md:mt-14">
+          <form
+            id="contact-form"
+            class="mt-10 md:mt-14"
+            data-locale={locale}
+            data-msg-sending={cp.sending}
+            data-msg-success={cp.success}
+            data-msg-invalid={cp.errorInvalid}
+            data-msg-rate={cp.errorRate}
+            data-msg-error={cp.errorGeneric}
+          >
             <div class="grid grid-cols-1 gap-x-12 gap-y-10 sm:grid-cols-2">
               <div class="group">
                 <label for="cf-name" class={labelClass}>
@@ -206,14 +215,29 @@ const linkClass =
               ></textarea>
             </div>
 
+            <!-- Honeypot — hidden from humans, filled by bots. See /api/contact. -->
+            <div
+              aria-hidden="true"
+              class="absolute -left-[9999px] top-auto h-px w-px overflow-hidden"
+            >
+              <label for="cf-website">Website</label>
+              <input
+                id="cf-website"
+                name="website"
+                type="text"
+                tabindex="-1"
+                autocomplete="off"
+              />
+            </div>
+
             <div
               class="mt-12 flex flex-col gap-8 sm:flex-row sm:items-center sm:justify-between"
             >
               <button
                 type="submit"
-                class="group/btn inline-flex w-full items-center justify-center gap-4 bg-zinc-900 px-10 py-5 text-[11px] font-semibold uppercase tracking-[0.25em] text-zinc-50 transition-colors duration-300 hover:bg-zinc-800 sm:w-auto"
+                class="group/btn inline-flex w-full items-center justify-center gap-4 bg-zinc-900 px-10 py-5 text-[11px] font-semibold uppercase tracking-[0.25em] text-zinc-50 transition-colors duration-300 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
               >
-                {cp.send}
+                <span data-send-label>{cp.send}</span>
                 <span
                   aria-hidden="true"
                   class="transition-transform duration-300 group-hover/btn:translate-x-1.5">→</span
@@ -223,6 +247,12 @@ const linkClass =
                 {cp.replyNote}
               </p>
             </div>
+            <p
+              id="cf-status"
+              role="status"
+              aria-live="polite"
+              class="mt-8 hidden border-l-2 border-zinc-900 pl-4 text-sm leading-relaxed text-zinc-600"
+            ></p>
             <p class="mt-8 text-[10px] uppercase tracking-[0.3em] text-zinc-400">
               {cp.requiredNote}
             </p>
@@ -259,12 +289,77 @@ const linkClass =
 </Base>
 
 <script>
-  // Submission will be wired to Resend later — prevent native form submit for now.
-  // Re-run on every ClientRouter navigation (astro:page-load also fires on
-  // the initial load).
+  // T16 — posts the form to /api/contact, which sends the email via Resend on
+  // the Cloudflare Worker. Localized strings live on the form's data-*
+  // attributes so this module works across ClientRouter soft navigations
+  // (same re-bind pattern as Navbar/Footer: astro:page-load also fires on the
+  // initial load).
   document.addEventListener("astro:page-load", () => {
-    document
-      .getElementById("contact-form")
-      ?.addEventListener("submit", (event) => event.preventDefault());
+    const form = document.getElementById("contact-form");
+    if (!(form instanceof HTMLFormElement)) return;
+
+    const statusEl = document.getElementById("cf-status");
+    const sendLabel = form.querySelector("[data-send-label]");
+    const originalLabel = sendLabel?.textContent ?? "";
+
+    const setStatus = (text: string, isError = false) => {
+      if (!statusEl) return;
+      statusEl.textContent = text;
+      statusEl.classList.toggle("hidden", text === "");
+      statusEl.classList.toggle("border-red-800", isError);
+      statusEl.classList.toggle("text-red-800", isError);
+      statusEl.classList.toggle("border-zinc-900", !isError);
+      statusEl.classList.toggle("text-zinc-600", !isError);
+    };
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = form.querySelector<HTMLButtonElement>("button[type=submit]");
+      if (!button || button.disabled) return;
+
+      if (!form.reportValidity()) return;
+
+      const data = new FormData(form);
+      button.disabled = true;
+      if (sendLabel) sendLabel.textContent = form.dataset.msgSending ?? "…";
+      setStatus("");
+
+      try {
+        const res = await fetch("/api/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: data.get("name"),
+            email: data.get("email"),
+            phone: data.get("phone"),
+            interest: data.get("interest"),
+            message: data.get("message"),
+            website: data.get("website"),
+            locale: form.dataset.locale,
+          }),
+        });
+
+        let payload: { ok?: boolean } | null = null;
+        try {
+          payload = await res.json();
+        } catch {}
+
+        if (res.ok && payload?.ok) {
+          setStatus(form.dataset.msgSuccess ?? "");
+          form.reset();
+        } else if (res.status === 429) {
+          setStatus(form.dataset.msgRate ?? "", true);
+        } else if (res.status === 400 || res.status === 405) {
+          setStatus(form.dataset.msgInvalid ?? "", true);
+        } else {
+          setStatus(form.dataset.msgError ?? "", true);
+        }
+      } catch {
+        setStatus(form.dataset.msgError ?? "", true);
+      } finally {
+        button.disabled = false;
+        if (sendLabel) sendLabel.textContent = originalLabel;
+      }
+    });
   });
 </script>

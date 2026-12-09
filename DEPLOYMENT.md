@@ -1,15 +1,22 @@
 # Deployment
 
-This is a fully static Astro site: `pnpm build` writes the complete site to
-`dist/` (97 pages + assets). **Deploy `dist/` as the web root** — there is no
-server-side runtime, no adapter, no functions.
+Hosted on **Cloudflare Workers with static assets**. `pnpm build` produces:
 
-The requirements below exist because the build hashes every generated asset
-into `/_astro/` (e.g. `/_astro/studio-3.CTjFrHgD_Z21Lvwc.avif`). A content
-change produces a new filename, and the old URL is never reused — but that
-only pays off if the host serves those URLs as immutable. Everything *outside*
-`/_astro/` (`*.html`, `og.jpg`, `favicon.ico`, `favicon.svg`, `robots.txt`,
-`sitemap-*.xml`) is **unhashed** and must revalidate.
+- `dist/client/` — the prerendered site (all pages + hashed assets in
+  `/_astro/`), plus a generated `_headers` file (see §1)
+- `dist/server/` — the Worker (`entry.mjs` + chunks) and its `wrangler.json`
+
+Every route is prerendered except `POST /api/contact` (the contact form, T16),
+which runs on the Worker and sends email via Resend. Static assets are served
+first; the Worker only executes for requests that match no asset — i.e. just
+the API route and unknown URLs (which fall through to `404.html`).
+
+The caching requirements below exist because the build hashes every generated
+asset into `/_astro/` (e.g. `/_astro/studio-3.CTjFrHgD_Z21Lvwc.avif`). A
+content change produces a new filename, and the old URL is never reused — but
+that only pays off if the host serves those URLs as immutable. Everything
+*outside* `/_astro/` (`*.html`, `og.jpg`, `favicon.ico`, `favicon.svg`,
+`robots.txt`, `sitemap-*.xml`) is **unhashed** and must revalidate.
 
 ## 1. `/_astro/*` — cache forever
 
@@ -19,126 +26,96 @@ Cache-Control: public, max-age=31536000, immutable
 
 Covers JS, CSS, woff2 fonts, images and the mp4/webm hero videos (all hashed).
 
+The `@astrojs/cloudflare` adapter **generates this rule automatically** into
+`dist/client/_headers` at build time; Workers static assets honour it. Don't
+add a `public/_headers` with a broader `/*` (or `/*.html`) `Cache-Control`
+rule on top — overlapping rules get joined into conflicting directives, and
+browsers pick whichever they want. The single `/_astro/*` rule is all that's
+needed: everything else stays at the platform default (no long browser TTL),
+so HTML and other unhashed files revalidate.
+
 ## 2. HTML — always revalidate
 
-```
-Cache-Control: public, max-age=0, must-revalidate
-```
-
 HTML files are not hashed: a page's URL is the same before and after an edit.
-If a CDN holds HTML with a long TTL, content updates stay invisible until the
-cache expires. (If your host supports it, a short `s-maxage` for the CDN with
-revalidation on expiry is an equally valid alternative.)
+If a CDN held HTML with a long TTL, content updates would stay invisible until
+the cache expired. With the default above (no HTML rule) Cloudflare serves
+them so they revalidate — nothing to configure.
 
-Netlify and Cloudflare Pages already send `public, max-age=0, must-revalidate`
-by default, so for those hosts no HTML rule is needed — don't add one
-(see the `_headers` caution below).
+## 3. Compression & 404 — automatic
 
-## 3. Text compression
+Cloudflare compresses text types (HTML, CSS, JS, SVG) automatically and never
+re-compresses `mp4`/`webm` (already compressed; re-compressing would break
+range requests). Unknown URLs serve the built `404.html` with a 404 status.
+Both behaviours verified via `astro preview`, which runs the built Worker.
 
-Enable gzip (or brotli — slightly better) for:
+## 4. Deploying
 
-- `text/html`
-- `text/css`
-- `application/javascript`
-- `image/svg+xml` (`favicon.svg`)
+### First-time setup (Resend)
 
-`woff2` is already compressed internally; brotli shaves off only a few
-percent — harmless to include, never required. Adding the sitemap
-`application/xml` is likewise optional.
+1. Resend → Domains → add `highbeautycare.gr`, then add the SPF/DKIM DNS
+   records it shows (in the Cloudflare dashboard → DNS).
+2. Resend → API Keys → create a key (Sending access is enough).
 
-**Never compress `mp4` / `webm`** — video is already compressed; re-compressing
-wastes CPU and can break range requests (seeking in the hero loops).
+### Environment variables
 
-Netlify and Cloudflare Pages compress automatically — nothing to configure.
-For nginx, see the example below.
+Set in the Cloudflare dashboard (Worker → Settings → Variables and Secrets):
 
-## 4. 404 page
+| Variable          | Value                                             | Type   |
+| ----------------- | ------------------------------------------------- | ------ |
+| `RESEND_API_KEY`  | key from Resend                                   | secret |
+| `RESEND_FROM`     | `High Beauty Care <website@highbeautycare.gr>`    | text   |
+| `CONTACT_TO`      | `hello@highbeautycare.gr`                         | text   |
 
-`dist/404.html` must be served with a 404 status for unknown URLs.
-Netlify and Cloudflare Pages do this automatically; nginx needs the
-`error_page` directive shown below.
+The endpoint guards a missing key itself (500 + server-side log), so the site
+deploys fine before these are set — the form just returns a generic error.
 
-## Host examples — keep only the one for your host
+Locally, put them in `.dev.vars` (gitignored; see `.env.example` for docs).
 
-### Netlify / Cloudflare Pages
+### Option A — Cloudflare dashboard (Workers Builds)
 
-When the host is decided, create `public/_headers` (Astro copies it to
-`dist/_headers`, and both platforms read it automatically) containing:
+Connect the Git repository to a Worker (Workers & Pages → Create → Workers →
+Import a repository) with:
 
+- Build command: `pnpm build`
+- Deploy command: `cd dist/server && npx wrangler deploy`
+
+Set `NODE_VERSION=22` (or newer) as a build environment variable if the build
+image's default Node is older than the `engines` requirement (≥22.12).
+
+### Option B — from your machine
+
+```bash
+pnpm build
+npx wrangler login                      # once
+npx wrangler deploy --config dist/server/wrangler.json
 ```
-# Content-hashed build output — safe to cache forever.
-/_astro/*
-  Cache-Control: public, max-age=31536000, immutable
 
-# Optional: let the unhashed social preview image sit in caches for a day.
-# /og.jpg
-#   Cache-Control: public, max-age=86400
-```
+### DNS
 
-That single rule is all that's needed: everything else stays at the platform
-default (`public, max-age=0, must-revalidate`).
-
-**Caution — don't add a `/*` (or even `/*.html`) `Cache-Control` rule on top.**
-Cloudflare Pages applies *every* matching rule and joins repeated headers with
-a comma, so a `/*` rule would produce a single response header like
-`Cache-Control: public, max-age=0, must-revalidate, public, max-age=31536000,
-immutable` on `/_astro/*` URLs — conflicting directives, and browsers pick
-whichever they want. Keep the patterns non-overlapping. (Cloudflare Pages
-serves clean URLs like `/services/face/…/` without an `.html` suffix, so an
-`/*.html` rule wouldn't cover pages anyway.)
-
-### nginx
-
-```nginx
-# Excerpt — TLS/HTTP2 listener setup omitted.
-server {
-    server_name highbeautycare.gr;
-
-    root /var/www/high-beauty-care/dist;   # dist/ is the site root
-
-    error_page 404 /404.html;              # honour the built 404 page
-
-    # Content-hashed build output — immutable, one year.
-    location ^~ /_astro/ {
-        add_header Cache-Control "public, max-age=31536000, immutable";
-    }
-
-    # Everything else is unhashed — always revalidate.
-    # (add_header in a location replaces inherited add_header directives.)
-    location / {
-        add_header Cache-Control "public, max-age=0, must-revalidate";
-        try_files $uri $uri/index.html =404;   # clean URLs → dir/index.html
-    }
-
-    # Compress text types only. text/html is always compressed by nginx
-    # when gzip is on (it cannot be excluded). Images, video and woff2 are
-    # already compressed — leave them alone.
-    gzip on;
-    gzip_vary on;
-    gzip_comp_level 6;
-    gzip_types text/css application/javascript image/svg+xml
-               text/plain application/xml;
-    # With ngx_brotli loaded, add: brotli on; + brotli_types <same list>;
-}
-```
+Point `highbeautycare.gr` (and `www`, if used) at the Worker via the
+dashboard's custom-domain flow — Cloudflare manages the TLS certificate.
 
 ## Verify after deploying
 
 ```bash
-# immutable on hashed assets (pick any real file from dist/_astro/):
+# immutable on hashed assets (pick any real file from dist/client/_astro/):
 curl -sI https://highbeautycare.gr/_astro/<hashed-file>.css | grep -i cache-control
 #   → Cache-Control: public, max-age=31536000, immutable
-
-# HTML revalidates:
-curl -sI https://highbeautycare.gr/ | grep -i cache-control
-#   → Cache-Control: public, max-age=0, must-revalidate
 
 # unknown URL serves the custom 404 with 404 status:
 curl -s -o /dev/null -w '%{http_code}\n' https://highbeautycare.gr/does-not-exist
 #   → 404
 
+# contact endpoint is alive (bad payload → 400, never 404/500):
+curl -s -X POST https://highbeautycare.gr/api/contact \
+  -H 'Content-Type: application/json' -d '{"name":""}' -w '\n%{http_code}\n'
+#   → {"ok":false,"error":"invalid"}
+#   → 400
+
 # video not re-compressed (should be no Content-Encoding on mp4/webm):
 curl -sI https://highbeautycare.gr/_astro/<hashed-file>.webm | grep -i content-encoding
 #   → (no output)
+
+# end-to-end: submit the form at /contact and confirm the email arrives at
+# CONTACT_TO with the submitter's address as Reply-To.
 ```

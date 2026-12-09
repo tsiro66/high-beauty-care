@@ -27,3 +27,7 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# Cloudflare dev-runtime secrets (T16 contact form) and state
+.dev.vars
+.wrangler/

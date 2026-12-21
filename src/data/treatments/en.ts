@@ -134,13 +134,17 @@ export const categories: Category[] = [
       {
         slug: "japanese-head-spa",
         title: "Japanese Head Spa",
-        pageTitle: "Japanese Head Spa — Holistic Head & Scalp Care",
-        tagline: "Revitalization, detoxification and deep relaxation.",
+        pageTitle:
+          "Japanese Head Spa — The Luxury Hair Spa Ritual for Beauty & Deep Relaxation",
+        tagline:
+          "An exclusive ritual of beauty and absolute relaxation, from the décolleté to the scalp.",
         description:
-          "An authentic Japanese treatment combining specialized massage of the head, neck and shoulders with special cleansing and hydrating products for the scalp.",
+          "An exclusive ritual of luxury care and absolute relaxation (the Luxury Hair Spa Ritual), designed to revitalise the body, rest the mind and give you a sense of deep well-being. The experience begins with specialized care of the décolleté and shoulders, combined with a relaxing neck massage that releases tension. It continues with a delightful facial treatment and intensive hydration with selected professional products, while the scalp massage offers a sense of unique euphoria. The ritual concludes with a luxurious hair wash, turning hair care into a complete sensory experience.",
         benefits: [
-          "Boosts blood circulation and promotes healthy hair growth.",
-          "Reduces hair loss and improves hair structure.",
+          "Revitalises the body, rests the mind and gives a sense of deep well-being.",
+          "Releases tension in the shoulders and neck, creating the ideal conditions for complete unwinding.",
+          "Intensive facial hydration with selected professional products.",
+          "Boosts scalp circulation, promotes healthy hair growth and reduces hair loss.",
           "Relieves stress, fatigue and mental tension.",
         ],
       },
@@ -332,6 +336,38 @@ export const categories: Category[] = [
           },
         ],
       },
+      {
+        slug: "brow-lamination",
+        title: "Brow Lamination",
+        pageTitle: "Brow Lamination — Brow Lift & Reshaping",
+        tagline:
+          "Discover the magic of well-groomed, lifted and fuller-looking brows.",
+        description:
+          "Brows are one of the most important features of the face: they highlight the eyes, frame the gaze and bring harmony and expression to every face. Brow Lamination is a modern technique that gives your natural brows a fuller, more symmetrical and groomed look. Using special products, the natural hairs are reshaped and set in the desired direction, creating an impressive yet natural result.",
+        benefits: [
+          "Creates the look of denser, fuller brows.",
+          "Lifts and tames unruly hairs.",
+          "Visually improves shape and symmetry.",
+          "Creates a well-brushed, groomed result.",
+          "Highlights the eyes without altering your natural beauty.",
+        ],
+        note: "An ideal choice for those who want full, well-shaped and lifted brows with an impressive look.",
+      },
+      {
+        slug: "brow-extensions",
+        title: "Brow Extensions",
+        pageTitle: "Brow Extensions — Density & Natural-Looking Brows",
+        tagline: "The secret to fuller, well-shaped brows.",
+        description:
+          "Brow Extensions is a specialized technique that aims to enhance brow density, offering a solution for areas with gaps or sparse hair. With the careful placement of special artificial hairs, we create a result that adapts to the natural shape of your brows and the anatomy of your face. Every application is designed with attention to detail, aiming for the most natural and aesthetically pleasing result possible.",
+        benefits: [
+          "Visually covers gaps and sparse areas.",
+          "Adds density and volume.",
+          "Improves the shape and look of the brows.",
+          "Offers a personalized result.",
+          "Harmoniously highlights the features of the face.",
+        ],
+      },
     ],
   },
   {
@@ -342,6 +378,45 @@ export const categories: Category[] = [
     lead:
       "From classic Swedish massage to specialized techniques for pregnancy and chronic pain, every massage is adapted to your needs and combined with natural and essential oils.",
     treatments: [
+      {
+        slug: "deep-release-relax",
+        title: "Deep Release & Relax — Signature Massage",
+        pageTitle: "Deep Release & Relax — Signature Massage with Hot Stones",
+        tagline:
+          "A distinctive Signature Massage combining expert massage with the absolute feeling of relaxation.",
+        description:
+          "A unique massage experience combining different techniques and massage movements, specially designed to release the body from muscle tension and bring deep relaxation. The combination of targeted pressure, relaxing strokes and the beneficial warmth of hot stones helps relieve muscle fatigue, release tension and restore a sense of well-being. It offers the body rest, rejuvenation and well-being.",
+        problems: [
+          "Muscle Tension: Massage techniques specially designed to release the body's tension.",
+          "Muscle Fatigue: The warmth of the hot stones helps relief and the release of tension.",
+        ],
+        benefits: [
+          "Deep relaxation and a restored sense of well-being.",
+          "Rest and rejuvenation for the whole body.",
+          "A combination of specialized massage with the heat therapy of hot stones.",
+        ],
+        duration: "60 min",
+      },
+      {
+        slug: "ultimate-spa-experience",
+        title: "The Ultimate Spa Experience",
+        pageTitle:
+          "The Ultimate Spa Experience — Luxury Hair Spa & Full Body Massage (2 Hours)",
+        tagline:
+          "Two hours of pure luxury and relaxation: the Luxury Hair Spa Ritual and a relaxing full body massage.",
+        description:
+          "For those who wish to live the ultimate wellness experience, the Luxury Hair Spa is combined with a delightful full body massage, creating a complete two-hour ritual of relaxation and rejuvenation. Surrender to a relaxing body massage that helps you unwind from everyday tension and carries you into a state of deep calm. Then, enjoy the entire Luxury Hair Spa Ritual: décolleté and shoulder care, a relaxing neck massage, facial hydration with professional products, a delightful scalp massage and a complete hair wash. Two hours of absolute devotion to yourself, where every detail is designed to offer a sense of unique luxury.",
+        benefits: [
+          "Complete unwinding from everyday tension with a relaxing full body massage.",
+          "Deep calm, rejuvenation and a sense of unique luxury.",
+          "Décolleté and shoulder care, neck massage and facial hydration with professional products.",
+          "A delightful scalp massage and a complete hair wash.",
+        ],
+        protocol:
+          "Flow of the experience: relaxing body massage → Luxury Hair Spa Ritual (décolleté & shoulders, neck massage, facial hydration, scalp massage, hair wash).",
+        duration: "2 hours",
+        note: "Not just a treatment. A complete escape — an experience you will want to relive.",
+      },
       {
         slug: "swedish-massage",
         title: "Swedish (Classic) Massage",
@@ -486,6 +561,34 @@ export const categories: Category[] = [
         benefits: [
           "Acts against fat accumulation, stimulates circulation and offers loss of centimetres.",
         ],
+      },
+      {
+        slug: "metodo-certo",
+        title: "Metodo Certo®",
+        pageTitle:
+          "Metodo Certo® — Holistic Lymphatic Drainage & Full-Body Aesthetic Care",
+        tagline:
+          "A holistic method of lymphatic drainage and aesthetic care for the whole body — two hours dedicated to you.",
+        description:
+          "Metodo Certo®, created by Giovanna Certo, is a holistic aesthetic and wellness method that combines different hand-massage techniques, personalized protocols and special complexes of essential oils and cosmetic formulations. The application is a complete full-body treatment, lasting about two hours, focusing on lymphatic drainage, fluid retention and improving the appearance of cellulite. Every session is personalized, with respect for the needs and particularities of each body.",
+        problems: [
+          "Fluid Retention: Focus on swelling and the feeling of heaviness, with care for the whole body.",
+          "Cellulite & Bloating: Specialized protocols to improve the appearance of the skin and for a flatter-looking abdomen.",
+          "Muscle Tension: The manual techniques offer relaxation and can help relieve everyday tension.",
+        ],
+        benefits: [
+          "Total decongestion, supporting healthy lymphatic circulation.",
+          "Instant visible change from the very first session: a lighter-looking body and a change in measurements, especially when fluid retention is present.",
+          "Firmness and a more groomed, smooth-looking body.",
+        ],
+        ingredients: [
+          {
+            name: "Essential Oil Complexes",
+            text: "Special concentrated complexes of essential oils and cosmetic formulations, selected for the needs of body care and combined with the specialized hand-massage techniques.",
+          },
+        ],
+        duration: "approx. 2 hours",
+        note: "Performed by a therapist certified in Metodo Certo®, trained directly by the method's creator, Giovanna Certo.",
       },
       {
         slug: "body-scrub",

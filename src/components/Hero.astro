@@ -11,7 +11,7 @@ import heroVerticalVideoWebm from "../assets/media/headspa-hero-vertical.webm";
 
 const locale = (Astro.currentLocale ?? "en") as Locale;
 const t = ui[locale].home;
-const couponsUrl = getRelativeLocaleUrl(locale, "/coupons/");
+const servicesUrl = getRelativeLocaleUrl(locale, "/services/");
 const { heroPoster, heroVerticalPoster } = await getHeroPosters();
 ---
 
@@ -58,20 +58,16 @@ const { heroPoster, heroVerticalPoster } = await getHeroPosters();
   >
   </div>
 
-  <!-- Scrim: readability behind the lower-left content, fading into the video -->
+  <!-- Scrim: readability behind the lower-left title. Kept light so the video
+       stays the hero — the title sits over the darkest part of the falloff. -->
   <div
     aria-hidden="true"
-    class="pointer-events-none absolute inset-0 bg-gradient-to-t from-stone-950/60 via-stone-950/20 to-transparent"
-  >
-  </div>
-  <div
-    aria-hidden="true"
-    class="pointer-events-none absolute inset-0 bg-gradient-to-r from-stone-950/30 via-transparent to-transparent"
+    class="pointer-events-none absolute inset-0 bg-gradient-to-t from-stone-950/40 via-stone-950/10 to-transparent"
   >
   </div>
 
   <div
-    class="relative z-10 mx-auto w-full max-w-7xl px-6 pt-36 pb-[calc(8.5rem+env(safe-area-inset-bottom))] md:px-10 md:pt-40 md:pb-[10.5rem]"
+    class="relative z-10 mx-auto w-full max-w-7xl px-6 pt-36 pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:px-10 md:pt-40 md:pb-[10.5rem]"
   >
     <div class="max-w-[540px]">
       <p
@@ -87,11 +83,16 @@ const { heroPoster, heroVerticalPoster } = await getHeroPosters();
         {t.heading}
       </h1>
 
-      <p class="mt-5 max-w-[440px] text-base leading-relaxed text-zinc-200 md:mt-6 md:text-lg">
-        {t.sub}
+      <!-- Tagline: serif echo of the h1, so heading + tagline read as one group.
+           The brand paragraph lives in its own quiet section right below the
+           hero (index.astro) so the video stays text-light. -->
+      <p class="mt-3 font-display text-xl leading-snug text-zinc-100/90 md:mt-4 md:text-2xl">
+        {t.tagline}
       </p>
 
-      <div class="mt-9 flex flex-col items-stretch gap-4 sm:flex-row sm:flex-wrap sm:items-center md:mt-10">
+      <!-- Book is the only booking entry point visible on phones (the navbar's
+           Book button is hidden below sm) -->
+      <div class="mt-8 flex flex-col items-stretch gap-4 sm:flex-row sm:flex-wrap sm:items-center md:mt-9">
         <a
           href={contact.bookingUrl}
           target="_blank"
@@ -101,7 +102,7 @@ const { heroPoster, heroVerticalPoster } = await getHeroPosters();
           {t.primaryCta}
         </a>
         <a
-          href={couponsUrl}
+          href={servicesUrl}
           class="inline-flex w-full items-center justify-center border border-zinc-50/50 px-8 py-4 text-[11px] font-semibold uppercase tracking-[0.25em] text-zinc-50 transition-colors hover:border-zinc-50 hover:bg-zinc-50/10 sm:w-auto"
         >
           {t.secondaryCta}

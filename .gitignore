@@ -31,3 +31,8 @@ pnpm-debug.log*
 # Cloudflare dev-runtime secrets (T16 contact form) and state
 .dev.vars
 .wrangler/
+
+# Treatment clip masters (T18): too large to track, kept on disk like content/;
+# pnpm videos consumes them from here. Encoded outputs in src/assets/media/
+# ARE tracked.
+src/assets/media/masters/treatments/

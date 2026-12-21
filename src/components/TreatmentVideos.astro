@@ -1,0 +1,102 @@
+---
+import type { TreatmentClip } from "../data/treatment-videos";
+
+interface Props {
+  clips: TreatmentClip[];
+  heading: string;
+}
+
+const { clips, heading } = Astro.props;
+---
+
+<section class="border-t border-zinc-200">
+  <div class="mx-auto w-full max-w-7xl px-6 py-20 md:px-10 md:py-24">
+    <h2 class="font-display text-3xl tracking-tight md:text-4xl">{heading}</h2>
+
+    <!-- Phones: a swipe strip, one clip per snap. sm+: all clips in a row.
+         The strip bleeds to the screen edges (-mx-6/px-6 keep the first slide
+         on the text grid) and hides its scrollbar. Nothing is fetched until a
+         clip is actually in view — see the script below. -->
+    <div
+      class="treatment-videos -mx-6 mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
+    >
+      {
+        clips.map((clip) => (
+          <figure class="w-[82%] shrink-0 snap-center sm:w-auto">
+            <video
+              class="treatment-video aspect-video h-auto w-full bg-zinc-900 object-cover"
+              width={clip.poster.width}
+              height={clip.poster.height}
+              poster={clip.poster.src}
+              data-src={clip.src}
+              muted
+              loop
+              playsinline
+              preload="none"
+            />
+            <figcaption class="sr-only">{clip.label}</figcaption>
+          </figure>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<script>
+  /* Muted looping clips: nothing is fetched until a clip scrolls into view,
+     then it plays; off-screen clips are paused so a phone never decodes more
+     than it shows. Reduced-motion visitors (and browsers without
+     IntersectionObserver) get native controls instead — and, thanks to
+     preload="none", still download nothing until they press play. This module
+     executes once; it is re-bound to the fresh DOM on every ClientRouter
+     navigation and the observer is dropped on astro:before-swap so it never
+     fires against a detached node. */
+  let clipsObserver: IntersectionObserver | null = null;
+
+  function initTreatmentVideos() {
+    clipsObserver?.disconnect();
+    clipsObserver = null;
+
+    const videos = Array.from(document.querySelectorAll<HTMLVideoElement>(".treatment-video"));
+    if (videos.length === 0) return;
+
+    const arm = (video: HTMLVideoElement) => {
+      if (!video.getAttribute("src")) video.src = video.dataset.src ?? "";
+    };
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced || !("IntersectionObserver" in window)) {
+      videos.forEach((video) => {
+        arm(video);
+        video.controls = true;
+      });
+      return;
+    }
+
+    clipsObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const video = entry.target as HTMLVideoElement;
+          if (entry.isIntersecting) {
+            arm(video);
+            /* Autoplay can be refused (iOS Low Power Mode): fall back to the
+               poster + native controls so the clip stays reachable. AbortError
+               just means we paused it again before it started — not a failure. */
+            video.play().catch((err: DOMException) => {
+              if (err?.name !== "AbortError") video.controls = true;
+            });
+          } else if (!video.paused) {
+            video.pause();
+          }
+        }
+      },
+      /* ≥60% visible: in the phone swipe strip that is only the current
+         slide; on desktop the whole row is on screen and plays together. */
+      { threshold: 0.6, rootMargin: "100px 0px" },
+    );
+    for (const video of videos) clipsObserver.observe(video);
+  }
+
+  document.addEventListener("astro:page-load", initTreatmentVideos);
+  document.addEventListener("astro:before-swap", () => clipsObserver?.disconnect());
+</script>

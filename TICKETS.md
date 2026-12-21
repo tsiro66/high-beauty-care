@@ -11,7 +11,7 @@ not in parallel):
 T1 → T2 → T3 → T4 → T5 → T6 → T7 → T8 → T9 → T10 → T11 → T12 → T13 → T14 → T15
 ```
 
-T16 is done (see the Done log).
+T16–T18 are done (see the Done log).
 
 ---
 
@@ -37,7 +37,7 @@ Coupon functionality is intentionally not built yet.
 pnpm build      # build to dist/ — run after every change to verify
 pnpm dev        # same as: astro dev --background   (see AGENTS.md)
 astro dev logs  # / astro dev status / astro dev stop
-pnpm videos     # re-encode src/assets/media/masters/*.mp4 → src/assets/media/
+pnpm videos     # re-encode masters/*.mp4 (hero) + masters/treatments/*.mp4 (clips) → src/assets/media/
 ```
 
 Read `AGENTS.md` before starting the dev server.
@@ -48,7 +48,7 @@ Read `AGENTS.md` before starting the dev server.
 |---|---|
 | `astro.config.mjs` | site URL, i18n (el default, no prefix; en under `/en/`), sitemap integration |
 | `src/layouts/Base.astro` | the only layout: `<head>` (title/description/canonical/hreflang/OG), Navbar, Footer, skip link. Nearly every ticket that touches `<head>` edits this file |
-| `src/components/` | `Hero` (homepage video hero), `Navbar` (+ fullscreen menu), `Footer` (+ Google Maps iframe), `ContactBanner`, `ContactSection`, `ReviewsSection`, `TreatmentCard`, `FeaturedTreatmentCard`. Note: `StudioGallery` and `FeaturedVideo` are currently unused (see T10) |
+| `src/components/` | `Hero` (homepage video hero), `Navbar` (+ fullscreen menu), `Footer` (+ lazily-loaded Google Maps iframe, see T9/T17), `ContactBanner`, `ContactSection`, `ReviewsSection`, `TreatmentCard`, `FeaturedTreatmentCard`, `TreatmentVideos` (clip gallery on treatment pages, T18). Note: `StudioGallery` and `FeaturedVideo` are currently unused (see T10) |
 | `src/pages/` | Greek pages. `src/pages/en/` mirrors them in English with **identical slugs** |
 | `src/data/contact.ts` | business facts: phone `+30 210 279 6780` (`tel:+302102796780`), email `hello@highbeautycare.gr`, address `Λεωφ. Ηρακλείου 187, Νέα Ιωνία 142 31, Αττική`, geo `38.0401215, 23.751152`, Instagram `https://www.instagram.com/highbeauty_care/`, Treatwell booking URL, Google Maps URLs |
 | `src/data/ui.ts` | all UI strings, `en` object first then `el`. Hours: Tue–Fri 10:00–20:00, Sat 9:00–17:00, Sun & Mon closed |
@@ -465,6 +465,10 @@ server.
 
 ### T9 — Google Maps: click-to-load facade
 
+> **Superseded by T17** (owner decision): the map now loads automatically when the
+> footer scrolls into view instead of on click. Kept for history; the facade,
+> data-attributes and `createElement` iframe-building pattern all carry over.
+
 **Files:** `src/components/Footer.astro`, `src/data/ui.ts`
 
 **Problem.** The Footer embeds the Google Maps iframe on **every page**. It's
@@ -668,6 +672,98 @@ are byte-identical to before except for intended changes from T1–T14.
 
 ---
 
+## P1 — Performance (follow-up)
+
+### T17 — Google Maps: lazy-load on scroll instead of click
+
+**Files:** `src/components/Footer.astro`, `src/data/ui.ts`
+
+**Background.** T9 made the footer map a click-to-load facade. The owner preferred the
+map to appear without an extra click, accepting that Google is contacted when the
+footer scrolls into view (weaker on the GDPR point than click-to-load, but still zero
+third-party requests on initial load and none at all for visitors who never reach the
+footer).
+
+**Task.**
+
+1. Replace the button with a proper loading placeholder (address, pulsing "Loading
+   map…", and an "Open in Google Maps" link so the location is useful even before the
+   iframe arrives or if it is blocked). Same outer dimensions as the iframe (`h-64
+   md:h-80`) so there is no layout shift.
+2. Swap the click handler for an `IntersectionObserver` with `rootMargin: "200px 0px"
+   so the fetch starts slightly before the map is visible. Build the iframe exactly as
+   before (`createElement`, same `src`/`title`/`loading`/`referrerpolicy`/
+   `allowfullscreen`/grayscale classes) and `disconnect()` after loading so it fires
+   once. Fall back to immediate load when `IntersectionObserver` is unavailable.
+3. Keep the `astro:page-load` re-bind pattern and add an `astro:before-swap` listener
+   that disconnects any pending observer, so a navigation before scrolling never
+   fires against a detached node.
+4. `ui.ts`: replace `footer.loadMap` with `footer.loadingMap` + `footer.openMaps`
+   (el + en) and update the `UIStrings` type.
+
+**Acceptance.**
+
+- `pnpm astro check` green; `pnpm build` green.
+- Built HTML contains **no** `<iframe …google…>`; the facade with the two new strings is
+  present in both locales.
+- Script behaviour (verified by running the built module against a mock DOM): observer
+  attached on page-load, nothing fetched before intersect, iframe built once with the
+  expected attributes, observer disconnected after load, late callback is a no-op,
+  `before-swap` disconnects a pending observer, re-bind on the next page-load targets
+  the new facade, `isIntersecting: false` does not load, no-IO fallback loads at once.
+
+---
+
+## P1 — Content
+
+### T18 — Japanese Head Spa: video gallery on the treatment page
+
+**Files:** `src/data/treatment-videos.ts` (new), `src/components/TreatmentVideos.astro` (new),
+`src/pages/[...locale]/services/[category]/[slug].astro`, `src/data/ui.ts`,
+`scripts/optimize-videos.sh`, `.gitignore`
+
+**Background.** The owner supplied three ~30 s 1080p clips exported from reels
+(ring water pour, mask brush, head massage; AAC background track at ≈ −30 dB).
+They go in a gallery on the Japanese Head Spa page, between the description and
+the benefits.
+
+**Pipeline.** Raw clips live in `src/assets/media/masters/treatments/` (gitignored —
+127 MB, same stance as T11's `content/`) named `headspa-ring|mask|massage.mp4`;
+`pnpm videos` now has a second section that encodes them to `src/assets/media/`
+(tracked): **mp4 only**, H.264 CRF 27, 960 px wide, no audio, plus a
+`*-poster.jpg` from the middle of the clip (frame 0 is black — the reels fade in).
+Poster is re-encoded to WebP (960 px) at build time via `getImage`.
+
+Why mp4 only / 960 / no audio: the clips play at ≤ ~400 css px, so 960 is 2.5×;
+at 540p VP9 CRF 34 came out **larger and lower-SSIM** than x264 CRF 27
+(1.9 MB / 0.971 vs 1.7 MB / 0.982) so the hero's webm branch would be cargo-culting;
+the audio is a quiet background track of unknown licensing (reel exports often
+use platform-licensed music) — dropped. Sizes: 1.5–1.9 MB per clip, ~20 KB posters.
+
+**Component.** Phone: horizontal scroll-snap strip (82 % slides, one clip per
+snap, scrollbar hidden, bleeds to the screen edges). `sm+`: 3-up grid. Each
+`<video>` is muted/loop/playsinline, `preload="none"`, **no `src` in markup** —
+an `IntersectionObserver` (threshold 0.6, so only the current slide on phones)
+sets `src` and plays when in view, pauses when out. Reduced-motion or no-IO →
+native `controls`, still nothing downloaded until play. `play()` rejection
+(iOS Low Power Mode) → controls; `AbortError` (paused before it started) is ignored.
+`<figure>` + `sr-only` `<figcaption>` per clip (el/en labels) for screen readers.
+Re-bind on `astro:page-load`, disconnect on `astro:before-swap` (T9/T17 pattern).
+
+**Acceptance.**
+
+- `pnpm astro check` green (0 errors); `pnpm build` green; `treatment-video` appears
+  only on `/services/face/japanese-head-spa/` and `/en/…`.
+- Built module verified against a mock DOM (16 assertions): no fetch before
+  scroll, intersect → src+play, off-screen → pause, resume without re-setting src,
+  Low-Power-Mode fallback, AbortError ignored, reduced-motion/no-IO → controls,
+  before-swap disconnects, re-bind on navigation, pages without clips are a no-op.
+- Hero outputs untouched: `pnpm videos` re-encodes them with the same T7 settings
+  (same sizes, different bytes) — `git checkout` the four `headspa-hero*` files
+  after a run unless you meant to re-encode them.
+
+---
+
 ## Done log
 
 Append one line per completed ticket (date, ticket, anything a later session must know):
@@ -688,3 +784,5 @@ Append one line per completed ticket (date, ticket, anything a later session mus
 - 2026-12-05 — T14 — fullscreen menu now sets `inert` on `main#content` + `body > footer` via setMenu (Navbar script) and Base's astro:after-swap handler clears it (navigation with menu open). Verified by running the served Navbar+Base scripts against a mock DOM: open → inert+scroll-lock, Escape → cleared, after-swap → cleared. Build inlines these scripts into every page (4 `inert` occurrences in dist html).
 - 2026-12-05 — T15 — dedup'd the EN/EL page trees: one file per route under `src/pages/[...locale]/` (rest param → `undefined` for el / `"en"` prefix), locale via getStaticPaths props, `en/` tree and old root pages deleted (2116 → ~1000 page lines; 404.astro untouched). Verified: URL diff empty, 125/127 dist files byte-identical incl. index.html + en/index.html + sitemap; ONLY coupons/index.html + en/coupons/index.html differ — and only in Astro's scoped-style `data-astro-cid-*` hash (artifact of the file path move, rules/scoping otherwise identical). Homepage now relies on Base's locale-aware default title/description (identical strings). Astro does NOT auto-mirror /en/* in static builds — the ticket's claim was wrong; the [...locale] getStaticPaths trick is what makes it work (test pages with `__` prefixes are silently ignored — don't use them to probe routing).
 - 2026-12-05 — T16 — contact form wired to Resend on Cloudflare. Host decision: Cloudflare Workers + static assets (replaces the T12 open question; DEPLOYMENT.md rewritten accordingly). Added `@astrojs/cloudflare` adapter (`imageService: 'compile'`, `prerenderEnvironment: 'node'`, `session: false`) — astro bumped 7.1.6→7.4.14 (adapter peer req), `resend` + `workerd` build script (pnpm-workspace.yaml allowBuilds) + `@astrojs/check`/`typescript@6` as new devDeps. All routes stay prerendered; new `src/pages/api/contact.ts` (`prerender = false`) is the only on-demand route — POST with JSON validation, honeypot (`website` field, returns fake success), per-isolate sliding-window rate limit (5/10min per IP — weak on serverless, Resend's own quota is the backstop), Greek-label text email with submitter as reply-to. Form script in contact.astro follows the T9 data-attributes + astro:page-load re-bind pattern (strings via `data-msg-*` on the form — `%var%` does NOT work in Astro `<script>`); new ui.ts contactPage keys: sending/success/errorInvalid/errorRate/errorGeneric (el+en). Env: `RESEND_API_KEY`/`RESEND_FROM`/`CONTACT_TO` via `cloudflare:workers` `env` import (`Astro.locals.runtime.env` THROWS in adapter v14 — removed in Astro v6+) with `import.meta.env` fallback; types hand-declared in root `worker-configuration.d.ts` (replace with `wrangler types` if bindings are ever added); dev vars go in `.dev.vars` (gitignored). Build output moved: static site now in `dist/client/`, worker + wrangler.json in `dist/server/` (deploy: `cd dist/server && npx wrangler deploy`); image hashes unchanged (cache reused). Adapter auto-writes the T12 `/_astro/*` immutable rule into `dist/client/_headers`. Verified in dev (workerd) + `astro preview`: validation/honeypot/rate-limit/missing-key paths, Resend 401 path with fake key (SDK runs fine in workerd), images (webp/avif) still transform, 404 page intact. `astro check` is now installed and green — NOTE: it surfaced 4 PRE-EXISTING errors (treatment `problems` missing from the ui.ts type ×3, `_locale` typo in schema.ts) which were fixed in passing; real Resend key + domain verification still TODO by owner before launch.
+- 2026-12-05 — T17 — Footer map now lazy-loads via `IntersectionObserver` (`rootMargin` 200px) instead of on click (owner decision; see T17 for the privacy trade-off). Facade is a real placeholder (address + pulsing "Loading map…" + "Open in Google Maps" link), same `h-64 md:h-80` box so no CLS. `ui.ts`: `footer.loadMap` → `loadingMap` + `openMaps` (el+en). Script keeps the T9 data-attributes / `createElement` / `astro:page-load` re-bind pattern, adds `astro:before-swap` → `disconnect()` and a no-IO fallback. Still zero google iframes in built HTML. Verified `astro check` + build green and the built module against a mock DOM (20 assertions). Gotcha for anyone re-testing this way: Astro inlines all component `<script>`s into one `<script type="module">` per page in `dist`, so extract with a per-script regex, and the script constructs the **global** `IntersectionObserver` (only the feature check goes through `window`) — set it on `globalThis` in a Node mock.
+- 2026-12-05 — T18 — Japanese Head Spa page now has a 3-clip video gallery (`TreatmentVideos.astro`, data in `src/data/treatment-videos.ts`, heading `t.treatment.videos` el+en). Raw clips → `src/assets/media/masters/treatments/` (gitignored), encoded by the new second section of `pnpm videos` to mp4-only 960 px H.264 CRF 27, audio stripped (quiet reel backing track, licensing unclear), posters from mid-clip → 1.5–1.9 MB each. mp4 only because VP9 lost to x264 at 540p (see T18). Lazy autoplay via IntersectionObserver (threshold 0.6 for the phone swipe strip), pause off-screen, controls fallback for reduced-motion / no-IO / blocked autoplay. NOTE: `getImage()` in Astro 7 returns `src` + `attributes` (no top-level width/height) and `ImageMetadata` is imported from `astro`, not `astro:assets`. `pnpm videos` re-encodes the heroes too (same sizes as T7, different bytes) — `git checkout` them if you don't want them in the diff.

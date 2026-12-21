@@ -16,7 +16,8 @@ export type UIStrings = {
   home: {
     eyebrow: string;
     heading: string;
-    sub: string;
+    tagline: string;
+    intro: string;
     primaryCta: string;
     secondaryCta: string;
     aboutEyebrow: string;
@@ -61,6 +62,7 @@ export type UIStrings = {
   };
   treatment: {
     eyebrow: string;
+    videos: string;
     problems: string;
     benefits: string;
     ingredients: string;
@@ -129,7 +131,8 @@ export type UIStrings = {
     services: string;
     tagline: string;
     findUs: string;
-    loadMap: string;
+    loadingMap: string;
+    openMaps: string;
   };
 };
 
@@ -147,11 +150,12 @@ const en: UIStrings = {
     servicesSubmenu: "Toggle services submenu",
   },
   home: {
-    eyebrow: "Aesthetics & Wellness Studio",
-    heading: "Beauty begins with care.",
-    sub: "Personalized facial and body treatments in a calm, considered space — designed around you.",
+    eyebrow: "A space for beauty & wellness",
+    heading: "Your self-care starts here.",
+    tagline: "A space dedicated to you.",
+    intro: "Discover the experience of personal care through specialized face and body treatments. With love, attention to detail and respect for your own needs, we create moments of beauty, relaxation and well-being.",
     primaryCta: "Book an appointment",
-    secondaryCta: "Buy a coupon",
+    secondaryCta: "Our services",
     aboutEyebrow: "About",
     aboutHeading: "Meet Zoi Kappou.",
     about: [
@@ -199,6 +203,7 @@ const en: UIStrings = {
   },
   treatment: {
     eyebrow: "Treatment",
+    videos: "The treatment on video",
     problems: "Which problem it solves",
     benefits: "Benefits",
     ingredients: "Active ingredients",
@@ -302,7 +307,8 @@ const en: UIStrings = {
     services: "Services",
     tagline: "Aesthetics & Wellness Studio — Nea Ionia, Attica",
     findUs: "Find us",
-    loadMap: "Show map",
+    loadingMap: "Loading map…",
+    openMaps: "Open in Google Maps",
   },
 };
 
@@ -320,11 +326,12 @@ const el: UIStrings = {
     servicesSubmenu: "Εναλλαγή υπομενού υπηρεσιών",
   },
   home: {
-    eyebrow: "Στούντιο Αισθητικής & Ευεξίας",
-    heading: "Η ομορφιά ξεκινά από την περιποίηση.",
-    sub: "Εξατομικευμένες θεραπείες προσώπου και σώματος σε έναν ήρεμο, προσεγμένο χώρο — σχεδιασμένες γύρω από εσάς.",
+    eyebrow: "ΧΩΡΟΣ ΟΜΟΡΦΙΑΣ ΚΑΙ ΕΥΕΞΙΑΣ",
+    heading: "Η φροντίδα του εαυτού σου ξεκινά εδώ.",
+    tagline: "Ένας χώρος αφιερωμένος σε εσένα.",
+    intro: "Ανακαλύψτε την εμπειρία της προσωπικής φροντίδας μέσα από εξειδικευμένες θεραπείες προσώπου και σώματος. Με αγάπη, προσοχή στη λεπτομέρεια και σεβασμό στις δικές σου ανάγκες, δημιουργούμε στιγμές ομορφιάς, χαλάρωσης και ευεξίας.",
     primaryCta: "Κλείστε ραντεβού",
-    secondaryCta: "Αγοράστε κουπόνι",
+    secondaryCta: "Οι υπηρεσίες μας",
     aboutEyebrow: "Σχετικά",
     aboutHeading: "Γνωρίστε τη Ζωή Κάππου.",
     about: [
@@ -372,6 +379,7 @@ const el: UIStrings = {
   },
   treatment: {
     eyebrow: "Θεραπεία",
+    videos: "Η θεραπεία σε βίντεο",
     problems: "Ποιο Πρόβλημα Λύνει",
     benefits: "Οφέλη",
     ingredients: "Δραστικά συστατικά",
@@ -475,7 +483,8 @@ const el: UIStrings = {
     services: "Υπηρεσίες",
     tagline: "Στούντιο Αισθητικής & Ευεξίας — Νέα Ιωνία, Αττική",
     findUs: "Βρείτε μας",
-    loadMap: "Εμφάνιση χάρτη",
+    loadingMap: "Φόρτωση χάρτη…",
+    openMaps: "Άνοιγμα στο Google Maps",
   },
 };
 

@@ -83,19 +83,29 @@ const year = new Date().getFullYear();
       </p>
     </div>
     <div class="mt-6 h-64 w-full border-y border-zinc-800 md:h-80">
-      <!-- Click-to-load facade: no third-party JS until a visitor asks for the map -->
+      <!-- Lazy-load facade: Google Maps (~1 MB of third-party JS) is only fetched
+           once the footer scrolls into view. The placeholder reserves the exact
+           iframe dimensions so there is no layout shift. -->
       <div
         id="map-facade"
-        class="flex h-full w-full items-center justify-center"
+        class="relative flex h-full w-full flex-col items-center justify-center gap-3 bg-zinc-900 px-6 text-center"
         data-map-src={contact.mapsEmbedUrl}
         data-map-title={`${contact.street}, ${contact.city} — Google Maps`}
       >
-        <button
-          type="button"
-          class="border border-zinc-700 px-8 py-4 text-[11px] font-semibold uppercase tracking-[0.25em] text-zinc-400 transition-colors hover:border-zinc-500 hover:text-zinc-100"
+        <p class="text-[10px] font-semibold uppercase tracking-[0.3em] text-zinc-500">
+          {contact.street}, {contact.city}
+        </p>
+        <p class="animate-pulse text-[11px] uppercase tracking-[0.25em] text-zinc-500">
+          {t.footer.loadingMap}
+        </p>
+        <a
+          href={contact.mapsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-[11px] font-semibold uppercase tracking-[0.25em] text-zinc-400 underline decoration-zinc-700 underline-offset-4 transition-colors hover:text-zinc-100"
         >
-          {t.footer.loadMap}
-        </button>
+          {t.footer.openMaps}
+        </a>
       </div>
     </div>
   </div>
@@ -113,28 +123,54 @@ const year = new Date().getFullYear();
 </footer>
 
 <script>
-  /* Click-to-load map facade: Google Maps (~1 MB of third-party JS) is only
-     fetched when a visitor clicks. This module executes exactly once, even
-     across ClientRouter navigations; the button is re-bound to the fresh DOM
-     in initMapFacade(). The iframe is built with createElement — no
-     innerHTML, so external URLs are never injected as markup. */
-  function initMapFacade() {
-    const facade = document.getElementById("map-facade");
-    const button = facade?.querySelector("button");
-    if (!facade || !button) return;
+  /* Lazy-load map facade: Google Maps (~1 MB of third-party JS) is only fetched
+     once the footer scrolls into view (IntersectionObserver). This module
+     executes exactly once, even across ClientRouter navigations; the observer
+     is attached to the fresh DOM in initMapFacade(). Observers are disconnected
+     on astro:before-swap so a pending one never fires against a detached node.
+     The iframe is built with createElement — no innerHTML, so external URLs are
+     never injected as markup. */
+  let mapObserver: IntersectionObserver | null = null;
 
-    button.addEventListener("click", () => {
-      const iframe = document.createElement("iframe");
-      iframe.src = facade.dataset.mapSrc ?? "";
-      iframe.title = facade.dataset.mapTitle ?? "";
-      iframe.loading = "lazy";
-      iframe.referrerPolicy = "no-referrer-when-downgrade";
-      iframe.allowFullscreen = true;
-      iframe.className =
-        "h-full w-full grayscale contrast-[1.05] opacity-90 transition-all duration-500 hover:opacity-100 hover:grayscale-0";
-      facade.replaceWith(iframe);
-    });
+  function loadMap(facade: HTMLElement) {
+    mapObserver?.disconnect();
+    mapObserver = null;
+
+    const iframe = document.createElement("iframe");
+    iframe.src = facade.dataset.mapSrc ?? "";
+    iframe.title = facade.dataset.mapTitle ?? "";
+    iframe.loading = "lazy";
+    iframe.referrerPolicy = "no-referrer-when-downgrade";
+    iframe.allowFullscreen = true;
+    iframe.className =
+      "h-full w-full grayscale contrast-[1.05] opacity-90 transition-all duration-500 hover:opacity-100 hover:grayscale-0";
+    facade.replaceWith(iframe);
+  }
+
+  function initMapFacade() {
+    mapObserver?.disconnect();
+
+    const facade = document.getElementById("map-facade");
+    if (!facade) return;
+
+    // No IntersectionObserver (ancient browsers): load immediately rather
+    // than leaving a placeholder up forever.
+    if (!("IntersectionObserver" in window)) {
+      loadMap(facade);
+      return;
+    }
+
+    mapObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) loadMap(facade);
+      },
+      // Start fetching slightly before the map is actually visible so it has
+      // time to stream in as the visitor scrolls down.
+      { rootMargin: "200px 0px" },
+    );
+    mapObserver.observe(facade);
   }
 
   document.addEventListener("astro:page-load", initMapFacade);
+  document.addEventListener("astro:before-swap", () => mapObserver?.disconnect());
 </script>

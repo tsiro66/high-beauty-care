@@ -5,6 +5,8 @@ import { getCategories, getTreatmentNeighbours, locales, type Locale } from "../
 import { ui } from "../../../../data/ui";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { breadcrumbSchema, serviceSchema } from "../../../../data/schema";
+import TreatmentVideos from "../../../../components/TreatmentVideos.astro";
+import { getTreatmentClips } from "../../../../data/treatment-videos";
 import type { Category, Treatment } from "../../../../data/types";
 
 export function getStaticPaths() {
@@ -34,6 +36,7 @@ const href = (slug: string) =>
   getRelativeLocaleUrl(locale, `/services/${category.slug}/${slug}/`);
 const num = String(category.treatments.findIndex((x) => x.slug === treatment.slug) + 1).padStart(2, "0");
 const hasAside = Boolean(treatment.protocol || treatment.note || treatment.contra);
+const clips = await getTreatmentClips(treatment.slug, locale);
 const siteUrl = Astro.site ?? new URL("https://highbeautycare.gr");
 const pageUrl = new URL(Astro.url.pathname, siteUrl).href;
 const abs = (path: string) => new URL(path, siteUrl).href;
@@ -129,6 +132,8 @@ const schemas = [
       )}
     </div>
   </article>
+
+  {clips.length > 0 && <TreatmentVideos clips={clips} heading={t.treatment.videos} />}
 
   {treatment.problems && (
     <section class="border-t border-zinc-200">

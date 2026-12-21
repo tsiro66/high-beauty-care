@@ -34,10 +34,12 @@ const enUrl = isEn ? path : `/en${path === "/" ? "" : path}`;
 >
   <!-- Announcement strip -->
   <div id="announcement" class="announcement bg-zinc-950 text-zinc-50">
-    <div class="relative flex h-9 w-full items-center justify-center px-6 md:px-10">
+    <div
+      class="relative flex w-full items-center justify-center px-12 py-2 text-center md:h-9 md:px-10 md:py-0"
+    >
       <a
         href={couponsUrl}
-        class="truncate text-[10px] font-medium uppercase tracking-[0.25em] transition-opacity hover:opacity-70"
+        class="text-[10px] font-medium leading-snug uppercase tracking-[0.25em] transition-opacity hover:opacity-70 md:truncate"
       >
         {t.nav.announcement}
       </a>
@@ -45,7 +47,7 @@ const enUrl = isEn ? path : `/en${path === "/" ? "" : path}`;
         id="dismiss-announcement"
         type="button"
         aria-label={t.nav.dismiss}
-        class="absolute right-2 flex h-9 w-9 cursor-pointer items-center justify-center opacity-60 transition-opacity hover:opacity-100 md:right-5"
+        class="absolute inset-y-0 right-2 flex w-9 cursor-pointer items-center justify-center opacity-60 transition-opacity hover:opacity-100 md:right-5"
       >
         <svg
           width="10"
@@ -273,7 +275,7 @@ const enUrl = isEn ? path : `/en${path === "/" ? "" : path}`;
 
   /* Announcement collapse */
   .announcement {
-    max-height: 2.25rem;
+    max-height: 4rem;
     overflow: hidden;
     transition: max-height 0.45s cubic-bezier(0.77, 0, 0.18, 1);
   }

@@ -7,96 +7,195 @@ interface Props {
 }
 
 const { clips, heading } = Astro.props;
+const num = (i: number) => String(i + 1).padStart(2, "0");
 ---
 
 <section class="border-t border-zinc-200">
   <div class="mx-auto w-full max-w-7xl px-6 py-20 md:px-10 md:py-24">
     <h2 class="font-display text-3xl tracking-tight md:text-4xl">{heading}</h2>
 
-    <!-- Phones: a swipe strip, one clip per snap. sm+: all clips in a row.
-         The strip bleeds to the screen edges (-mx-6/px-6 keep the first slide
-         on the text grid) and hides its scrollbar. Nothing is fetched until a
-         clip is actually in view — see the script below. -->
-    <div
-      class="treatment-videos -mx-6 mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
-    >
+    {/* One numbered chapter per clip, in the order of the ritual.
+        Phone/tablet: the frame runs edge to edge (the -mx-6 / md:-mx-10 on
+        its wrapper cancel the container padding; the caption puts it back)
+        with its caption beneath. lg+: 12-column grid — the frame takes 8
+        columns, the caption 4, bottom-aligned with the frame; the sides swap
+        every chapter so the eye zig-zags down the page. Nothing is fetched
+        until a clip is near the viewport — see the script below. */}
+    <ol class="mt-10 lg:mt-14">
       {
-        clips.map((clip) => (
-          <figure class="w-[82%] shrink-0 snap-center sm:w-auto">
-            <video
-              class="treatment-video aspect-video h-auto w-full bg-zinc-900 object-cover"
-              width={clip.poster.width}
-              height={clip.poster.height}
-              poster={clip.poster.src}
-              data-src={clip.src}
-              muted
-              loop
-              playsinline
-              preload="none"
-            />
-            <figcaption class="sr-only">{clip.label}</figcaption>
-          </figure>
-        ))
+        clips.map((clip, i) => {
+          const videoFirst = i % 2 === 0;
+          return (
+            <li class="border-t border-zinc-200 py-8 first:border-t-0 first:pt-0 last:pb-0 lg:py-12">
+              <figure class="lg:grid lg:grid-cols-12 lg:items-end lg:gap-x-8">
+                <div
+                  class:list={[
+                    "relative -mx-6 md:-mx-10 lg:mx-0 lg:col-span-8",
+                    videoFirst ? "lg:col-start-1" : "lg:col-start-5",
+                  ]}
+                >
+                  <video
+                    class="treatment-video aspect-video h-auto w-full bg-zinc-900 object-cover"
+                    width={clip.poster.width}
+                    height={clip.poster.height}
+                    poster={clip.poster.src}
+                    data-src={clip.src}
+                    muted
+                    loop
+                    playsinline
+                    preload="none"
+                  />
+                  {/* The reels fade in from black, so once a clip starts
+                      buffering the browser swaps its poster for a black first
+                      frame. This copy of the poster stays on top until the
+                      clip is actually playing (script below). */}
+                  <img
+                    class="treatment-poster pointer-events-none absolute inset-0 h-full w-full object-cover"
+                    src={clip.poster.src}
+                    alt=""
+                    width={clip.poster.width}
+                    height={clip.poster.height}
+                    decoding="async"
+                    aria-hidden="true"
+                  />
+                </div>
+                <figcaption
+                  class:list={[
+                    "px-6 pt-5 md:px-10 lg:px-0 lg:pt-0 lg:col-span-4",
+                    videoFirst ? "lg:col-start-9" : "lg:col-start-1 lg:row-start-1",
+                  ]}
+                >
+                  <span class="flex gap-6 lg:block">
+                    <span class="text-[11px] tracking-[0.3em] text-zinc-400">{num(i)}</span>
+                    <span class="block">
+                      <span class="block font-display text-xl tracking-tight md:text-2xl">
+                        {clip.title}
+                      </span>
+                      <span class="mt-2 block text-sm leading-relaxed text-zinc-500">
+                        {clip.label}
+                      </span>
+                    </span>
+                  </span>
+                </figcaption>
+              </figure>
+            </li>
+          );
+        })
       }
-    </div>
+    </ol>
   </div>
 </section>
 
 <script>
-  /* Muted looping clips: nothing is fetched until a clip scrolls into view,
-     then it plays; off-screen clips are paused so a phone never decodes more
-     than it shows. Reduced-motion visitors (and browsers without
+  /* Muted looping clips, lazy by distance: a clip is "armed" (src attached,
+     preload raised to auto, so the browser starts fetching it) when it is
+     still a screen below the viewport, and it plays once ≥60% of it is on
+     screen; off-screen clips are paused, so a phone never decodes more than
+     it shows. Reduced-motion visitors (and browsers without
      IntersectionObserver) get native controls instead — and, thanks to
-     preload="none", still download nothing until they press play. This module
-     executes once; it is re-bound to the fresh DOM on every ClientRouter
-     navigation and the observer is dropped on astro:before-swap so it never
-     fires against a detached node. */
-  let clipsObserver: IntersectionObserver | null = null;
+     preload="none", still download nothing until they press play. This
+     module executes once; it is re-bound to the fresh DOM on every
+     ClientRouter navigation and the observers are dropped on
+     astro:before-swap so they never fire against a detached node. */
+  /* The reels fade in from black for about a second: start past the ramp so
+     playback opens on the treatment, not on a black frame. */
+  const START_AT = 1.25;
+  let armObserver: IntersectionObserver | null = null;
+  let playObserver: IntersectionObserver | null = null;
 
   function initTreatmentVideos() {
-    clipsObserver?.disconnect();
-    clipsObserver = null;
+    armObserver?.disconnect();
+    playObserver?.disconnect();
+    armObserver = playObserver = null;
 
     const videos = Array.from(document.querySelectorAll<HTMLVideoElement>(".treatment-video"));
     if (videos.length === 0) return;
 
-    const arm = (video: HTMLVideoElement) => {
-      if (!video.getAttribute("src")) video.src = video.dataset.src ?? "";
-    };
-
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    /* Native controls live on the <video> itself — uncover them. */
+    const uncover = (video: HTMLVideoElement) =>
+      video.parentElement?.querySelector(".treatment-poster")?.remove();
+
     if (reduced || !("IntersectionObserver" in window)) {
       videos.forEach((video) => {
-        arm(video);
+        uncover(video);
+        video.src = video.dataset.src ?? "";
+        video.currentTime = START_AT;
         video.controls = true;
       });
       return;
     }
 
-    clipsObserver = new IntersectionObserver(
+    /* Attach the source and let the browser start streaming the file, so the
+       clip is usually buffered by the time it scrolls in. Idempotent. */
+    const arm = (video: HTMLVideoElement) => {
+      if (video.getAttribute("src")) return;
+      video.preload = "auto";
+      video.src = video.dataset.src ?? "";
+      video.currentTime = START_AT;
+    };
+
+    armObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          arm(entry.target as HTMLVideoElement);
+          armObserver?.unobserve(entry.target);
+        }
+      },
+      { rootMargin: "400px 0px" },
+    );
+
+    playObserver = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           const video = entry.target as HTMLVideoElement;
           if (entry.isIntersecting) {
             arm(video);
             /* Autoplay can be refused (iOS Low Power Mode): fall back to the
-               poster + native controls so the clip stays reachable. AbortError
-               just means we paused it again before it started — not a failure. */
+               clip's own poster + native controls so it stays reachable.
+               AbortError just means we paused it again before it started —
+               not a failure. */
             video.play().catch((err: DOMException) => {
-              if (err?.name !== "AbortError") video.controls = true;
+              if (err?.name === "AbortError") return;
+              uncover(video);
+              video.controls = true;
             });
           } else if (!video.paused) {
             video.pause();
           }
         }
       },
-      /* ≥60% visible: in the phone swipe strip that is only the current
-         slide; on desktop the whole row is on screen and plays together. */
+      /* ≥60% visible: on a phone that is the current chapter only. */
       { threshold: 0.6, rootMargin: "100px 0px" },
     );
-    for (const video of videos) clipsObserver.observe(video);
+
+    for (const video of videos) {
+      const poster = video.parentElement?.querySelector<HTMLElement>(".treatment-poster");
+      video.addEventListener("playing", () => poster?.setAttribute("data-hidden", ""));
+      armObserver.observe(video);
+      playObserver.observe(video);
+    }
   }
 
   document.addEventListener("astro:page-load", initTreatmentVideos);
-  document.addEventListener("astro:before-swap", () => clipsObserver?.disconnect());
+  document.addEventListener("astro:before-swap", () => {
+    armObserver?.disconnect();
+    playObserver?.disconnect();
+  });
 </script>
+
+<style>
+  /* Poster overlay: lifted (never re-shown) once the clip is playing. */
+  .treatment-poster {
+    transition: opacity 0.6s ease;
+  }
+  .treatment-poster[data-hidden] {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .treatment-poster {
+      transition: none;
+    }
+  }
+</style>

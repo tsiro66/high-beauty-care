@@ -17,9 +17,11 @@
 # 2. Treatment clips — masters in masters/treatments/*.mp4 (gitignored: too
 #    large to track, kept on disk like content/) → <name>.mp4 plus a
 #    <name>-poster.jpg grabbed from the middle of the clip, served by
-#    TreatmentVideos.astro in a ~400 px wide gallery:
-#      <name>.mp4   H.264 CRF 27, scaled to 960 px wide (2.5× the largest
-#      display size).
+#    TreatmentVideos.astro as large chapters (up to ~790 css px wide on
+#    desktop, full-bleed on phones):
+#      <name>.mp4   H.264 CRF 27, scaled to 960 px wide (~1.2× the largest
+#      display size — a 1280 px test encode was +60 % bytes for a marginal
+#      gain; revisit if the frames ever get bigger).
 #    mp4 only: at 540p VP9 came out both larger and lower-SSIM than x264
 #    (CRF 34 → 1.9 MB / 0.971 vs CRF 27 → 1.7 MB / 0.982), so the webm
 #    branch would be cargo-culting the hero.
@@ -74,7 +76,7 @@ else
   for master in "$CLIP_DIR"/*.mp4; do
     name=$(basename "$master" .mp4)
 
-    # Gallery clips play at ≤ ~400 css px: 960 wide covers that at 2.5×.
+    # Clips play at up to ~790 css px: 960 wide covers that at ~1.2×.
     # Narrower sources are left as-is.
     d=$(dims "$master"); w=${d%,*}
     scale=""
